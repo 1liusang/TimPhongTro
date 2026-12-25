@@ -46,7 +46,10 @@ class RoomSortControl extends StatelessWidget {
             children: [
               Expanded(child: Text(entry.value)),
               if (entry.key == store.sort)
-                const Icon(CupertinoIcons.check_mark, color: AppColors.pine),
+                const Icon(
+                  CupertinoIcons.check_mark,
+                  color: AppColors.accentStrong,
+                ),
             ],
           ),
         ),
@@ -122,7 +125,7 @@ class RoomCard extends StatelessWidget {
                         vertical: 6,
                       ),
                       decoration: BoxDecoration(
-                        color: const Color(0xE817302B),
+                        color: AppColors.onPhoto,
                         borderRadius: BorderRadius.circular(9),
                       ),
                       child: Text(
@@ -165,9 +168,7 @@ class RoomCard extends StatelessWidget {
                                 saved
                                     ? AppIcons.favoriteRounded
                                     : AppIcons.favoriteBorderRounded,
-                                color: saved
-                                    ? AppColors.accent
-                                    : AppColors.text,
+                                color: saved ? AppColors.saved : AppColors.text,
                                 size: wide ? 21 : 18,
                               ),
                             ),
@@ -182,7 +183,7 @@ class RoomCard extends StatelessWidget {
           ),
         );
         final facts = Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
             if (wide) _PriceAndArea(room: room),
@@ -202,7 +203,7 @@ class RoomCard extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: AppType.label.copyWith(
-                  color: AppColors.pine,
+                  color: AppColors.accentStrong,
                   fontSize: 12,
                 ),
               ),

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import '../kit.dart';
+import '../design_system.dart';
 import '../widgets/brand_mark.dart';
 
 import '../../state/auth_store.dart';
@@ -87,10 +88,17 @@ class _AuthScreenState extends State<AuthScreen> {
       return PopScope(
         canPop: !store.busy,
         child: AppPage(
+          statusBarBackground: AppColors.masthead,
           appBar: const AppHeader(
+            backgroundColor: AppColors.masthead,
+            foregroundColor: AppColors.surface,
             title: Row(
               children: [
-                BrandMark(size: 26),
+                BrandMark(
+                  size: 28,
+                  color: AppColors.brandMark,
+                  checkColor: AppColors.masthead,
+                ),
                 SizedBox(width: 7),
                 Flexible(child: Text('Trọ Tốt')),
               ],

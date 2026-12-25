@@ -198,7 +198,7 @@ class _SearchPreferencesScreenState extends State<SearchPreferencesScreen> {
                     ),
                     const SizedBox(height: 16),
                     AppPanel(
-                      color: AppColors.softGreen,
+                      color: AppColors.secondarySurface,
                       child: AppListRow(
                         leading: const Icon(CupertinoIcons.location),
                         title: Text(draft.searchPlace.name),

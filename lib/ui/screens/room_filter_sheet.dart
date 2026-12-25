@@ -186,7 +186,11 @@ class _RoomFilterSheetState extends State<_RoomFilterSheet> {
                               amenities.remove(amenity);
                             }
                           }),
-                          selectedColor: AppColors.softOrange,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 13,
+                            vertical: 12,
+                          ),
+                          selectedColor: AppColors.selectedSurface,
                           checkmarkColor: AppColors.accent,
                           side: const BorderSide(color: AppColors.border),
                         ),
@@ -225,7 +229,7 @@ class _RoomFilterSheetState extends State<_RoomFilterSheet> {
                         style: AppType.supporting.copyWith(
                           color: matches == 0
                               ? AppColors.danger
-                              : AppColors.pine,
+                              : AppColors.accentStrong,
                         ),
                       ),
                     );
@@ -319,7 +323,8 @@ class _Choices<T> extends StatelessWidget {
           label: Text(label(value)),
           selected: selected == value,
           onSelected: (_) => onSelected(value),
-          selectedColor: AppColors.softOrange,
+          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
+          selectedColor: AppColors.selectedSurface,
           side: const BorderSide(color: AppColors.border),
         ),
     ],

@@ -28,8 +28,9 @@ class _MainShellState extends State<MainShell> {
     final visibleIndex = auth != null && !auth.signedIn && index != 0
         ? 4
         : index;
+    final setup = auth?.signedIn == true && preferences?.needsSetup == true;
     final pages = [
-      if (auth?.signedIn == true && preferences?.needsSetup == true)
+      if (setup)
         SearchPreferencesScreen(store: preferences!, firstTime: true)
       else
         HomeScreen(store: widget.store),
@@ -47,6 +48,9 @@ class _MainShellState extends State<MainShell> {
     ];
     return AppPage(
       extendBody: true,
+      statusBarBackground: visibleIndex == 0 && !setup
+          ? AppColors.masthead
+          : null,
       body: SafeArea(bottom: false, child: pages[visibleIndex]),
       bottomNavigationBar: SafeArea(
         top: false,
@@ -158,7 +162,7 @@ class _BottomBar extends StatelessWidget {
                             maxLines: 1,
                             style: TextStyle(
                               height: 1.2,
-                              fontSize: 10.5,
+                              fontSize: 11,
                               letterSpacing: -.18,
                               fontWeight: selected
                                   ? FontWeight.w700

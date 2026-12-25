@@ -79,7 +79,7 @@ class _AppointmentBookingScreenState extends State<AppointmentBookingScreen> {
 
     AppMessenger.of(context).showSnackBar(
       const AppNotice(
-        backgroundColor: AppColors.pine,
+        backgroundColor: AppColors.accentStrong,
         content: Text('Đã gửi yêu cầu xem phòng! Trạng thái: Chờ xác nhận'),
       ),
     );
@@ -150,7 +150,7 @@ class _AppointmentBookingScreenState extends State<AppointmentBookingScreen> {
                   width: 48,
                   height: 48,
                   decoration: BoxDecoration(
-                    color: AppColors.softOrange,
+                    color: AppColors.selectedSurface,
                     borderRadius: BorderRadius.circular(14),
                   ),
                   child: const Icon(
@@ -260,7 +260,9 @@ class _AppointmentBookingScreenState extends State<AppointmentBookingScreen> {
                 child: Container(
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: selected ? AppColors.softOrange : AppColors.surface,
+                    color: selected
+                        ? AppColors.selectedSurface
+                        : AppColors.surface,
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(
                       color: selected ? AppColors.accent : AppColors.border,

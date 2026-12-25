@@ -474,7 +474,12 @@ class _RoommateRequestsScreenState extends State<RoommateRequestsScreen> {
                               Text(
                                 item.label,
                                 style: AppType.label.copyWith(
-                                  color: AppColors.pine,
+                                  color: switch (item.status) {
+                                    'accepted' => AppColors.success,
+                                    'pending' => AppColors.warning,
+                                    'rejected' => AppColors.danger,
+                                    _ => AppColors.muted,
+                                  },
                                 ),
                               ),
                               const SizedBox(height: 12),

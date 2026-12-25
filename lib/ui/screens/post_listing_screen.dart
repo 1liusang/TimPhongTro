@@ -532,7 +532,9 @@ class _PostListingScreenState extends State<PostListingScreen> {
                         : const Duration(milliseconds: 200),
                     height: 5,
                     decoration: BoxDecoration(
-                      color: i <= step ? AppColors.pine : AppColors.border,
+                      color: i <= step
+                          ? AppColors.accentStrong
+                          : AppColors.border,
                       borderRadius: BorderRadius.circular(4),
                     ),
                   ),
@@ -878,7 +880,8 @@ class ListingList extends StatelessWidget {
                       '${item.status.label} · ${item.shared ? 'Ở ghép' : 'Cho thuê'}',
                       style: AppType.label.copyWith(
                         color: switch (item.status) {
-                          ListingStatus.approved => AppColors.pine,
+                          ListingStatus.approved => AppColors.success,
+                          ListingStatus.pending => AppColors.warning,
                           ListingStatus.changesRequested => AppColors.danger,
                           _ => AppColors.muted,
                         },

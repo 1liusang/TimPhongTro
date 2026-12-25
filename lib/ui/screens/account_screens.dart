@@ -81,8 +81,8 @@ class _AccountStatusScreenState extends State<AccountStatusScreen> {
                 if (!store.loading && store.error == null)
                   AppPanel(
                     color: store.myStatus == 'active'
-                        ? AppColors.softGreen
-                        : AppColors.softOrange,
+                        ? AppColors.successSurface
+                        : AppColors.dangerSurface,
                     child: AppListRow(
                       leading: Icon(
                         store.myStatus == 'active'

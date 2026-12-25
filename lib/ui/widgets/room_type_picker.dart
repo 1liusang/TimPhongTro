@@ -214,7 +214,7 @@ class _RoomTypeOption extends StatelessWidget {
     selected: selected,
     button: true,
     child: AppPanel(
-      color: selected ? AppColors.softOrange : AppColors.surface,
+      color: selected ? AppColors.selectedSurface : AppColors.surface,
       shape: AppShape(
         borderRadius: BorderRadius.circular(18),
         side: BorderSide(
@@ -280,7 +280,7 @@ class _TypeIcon extends StatelessWidget {
     width: 46,
     height: 46,
     decoration: BoxDecoration(
-      color: selected ? AppColors.softOrange : AppColors.background,
+      color: selected ? AppColors.selectedSurface : AppColors.background,
       borderRadius: BorderRadius.circular(14),
     ),
     child: Icon(

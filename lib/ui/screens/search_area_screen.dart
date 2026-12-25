@@ -132,7 +132,7 @@ class _SearchAreaScreenState extends State<SearchAreaScreen> {
     trailing: selected.point == place.point && selected.name == place.name
         ? const Icon(
             CupertinoIcons.check_mark_circled_solid,
-            color: AppColors.pine,
+            color: AppColors.accentStrong,
           )
         : null,
     onTap: () {
@@ -210,7 +210,10 @@ class _SearchAreaScreenState extends State<SearchAreaScreen> {
           const SizedBox(height: 16),
           const Text('Mốc đang chọn', style: AppType.itemTitle),
           const SizedBox(height: 10),
-          AppPanel(color: AppColors.softGreen, child: placeTile(selected)),
+          AppPanel(
+            color: AppColors.secondarySurface,
+            child: placeTile(selected),
+          ),
           const SizedBox(height: 20),
           const Text('Bán kính tìm kiếm', style: AppType.itemTitle),
           const SizedBox(height: 10),

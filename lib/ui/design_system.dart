@@ -1,29 +1,41 @@
 import 'package:flutter/cupertino.dart';
 
-/// Warm surfaces and coral actions drawn from the supplied mobile references.
+/// Static mobile palette. Pair semantic foregrounds with their named surfaces.
 abstract final class AppColors {
-  static const accent = Color(0xFFC64229);
-  static const background = Color(0xFFFAF9F6);
+  static const masthead = Color(0xFF073E4A);
+  static const mastheadMuted = Color(0xFFCCE3E7);
+  static const brandMark = Color(0xFF83EDCF);
+  static const accent = Color(0xFF006B70);
+  static const accentStrong = Color(0xFF00565D);
+  static const selectedSurface = Color(0xFFDCF4F0);
+  static const secondarySurface = Color(0xFFE5F1F7);
+  static const text = Color(0xFF112E3A);
+  static const muted = Color(0xFF516975);
+  static const background = Color(0xFFF3F7F9);
   static const surface = Color(0xFFFFFFFF);
-  static const text = Color(0xFF182E2B);
-  static const muted = Color(0xFF596965);
-  static const softOrange = Color(0xFFFFE9DD);
-  static const softGreen = Color(0xFFDCF1E8);
-  static const pine = Color(0xFF156353);
-  static const subtle = Color(0xFFF0F2EE);
-  static const danger = Color(0xFFAD302D);
-  static const border = Color(0xFFDCE3DF);
+  static const subtle = Color(0xFFEEF3F6);
+  static const border = Color(0xFFD6E2E8);
+  static const controlBorder = Color(0xFF778F9B);
+  static const onPhoto = Color(0xDD092D39);
+  static const saved = Color(0xFFC33255);
+  static const warning = Color(0xFF89500F);
+  static const warningSurface = Color(0xFFFFF2DB);
+  static const success = Color(0xFF146643);
+  static const successSurface = Color(0xFFE2F5E9);
+  static const danger = Color(0xFFB1263F);
+  static const dangerSurface = Color(0xFFFDE9ED);
+  static const position = Color(0xFF2468B0);
 }
 
 abstract final class AppShadows {
   static const card = [
-    BoxShadow(color: Color(0x09182E2B), blurRadius: 12, offset: Offset(0, 3)),
+    BoxShadow(color: Color(0x0B0B394F), blurRadius: 14, offset: Offset(0, 4)),
   ];
   static const control = [
-    BoxShadow(color: Color(0x0F182E2B), blurRadius: 12, offset: Offset(0, 4)),
+    BoxShadow(color: Color(0x100B394F), blurRadius: 12, offset: Offset(0, 4)),
   ];
   static const floating = [
-    BoxShadow(color: Color(0x20182E2B), blurRadius: 24, offset: Offset(0, 7)),
+    BoxShadow(color: Color(0x240B394F), blurRadius: 22, offset: Offset(0, 6)),
   ];
 }
 

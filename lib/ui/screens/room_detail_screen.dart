@@ -76,7 +76,7 @@ class RoomDetailScreen extends StatelessWidget {
                       icon: const Icon(AppIcons.directionsRounded),
                       label: const Text('Chỉ đường đến phòng'),
                       style: AppOutlineButton.styleFrom(
-                        foregroundColor: AppColors.pine,
+                        foregroundColor: AppColors.accentStrong,
                       ),
                     ),
                   ),
@@ -391,7 +391,7 @@ class RoomDetailScreen extends StatelessWidget {
                                   ),
                                   kind: AppButtonKind.outline,
                                   style: const AppButtonStyle(
-                                    foregroundColor: AppColors.pine,
+                                    foregroundColor: AppColors.accentStrong,
                                   ),
                                   child: const Text('Nhắn tin'),
                                 ),
@@ -485,7 +485,7 @@ class _RoomCover extends StatelessWidget {
                 saved
                     ? AppIcons.favoriteRounded
                     : AppIcons.favoriteBorderRounded,
-                color: saved ? AppColors.accent : AppColors.text,
+                color: saved ? AppColors.saved : AppColors.text,
               ),
             ),
           ),
@@ -503,7 +503,7 @@ class _RoomCover extends StatelessWidget {
                       vertical: 8,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xE2182E2B),
+                      color: AppColors.onPhoto,
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Row(
@@ -614,7 +614,7 @@ class _SectionTitle extends StatelessWidget {
           color: AppColors.subtle,
           borderRadius: BorderRadius.circular(11),
         ),
-        child: Icon(icon, color: AppColors.pine, size: 20),
+        child: Icon(icon, color: AppColors.accentStrong, size: 20),
       ),
       const SizedBox(width: 11),
       Expanded(

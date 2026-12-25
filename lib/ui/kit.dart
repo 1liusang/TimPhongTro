@@ -15,16 +15,15 @@ export 'kit_icons.dart';
 
 abstract final class AppPalette {
   static const white = Color(0xFFFFFFFF);
-  static const black = Color(0xFF18231F);
-  static const black54 = Color(0x8A18231F);
+  static const black = Color(0xFF0A2029);
+  static const black54 = Color(0x8A0A2029);
   static const white70 = Color(0xB3FFFFFF);
   static const white24 = Color(0x3DFFFFFF);
   static const transparent = Color(0x00000000);
   static const grey = AppColors.muted;
-  static const blue = Color(0xFF286991);
-  static const brown = Color(0xFF86552C);
+  static const blue = AppColors.position;
+  static const brown = AppColors.warning;
   static const redAccent = AppColors.danger;
-  static const deepOrange = AppColors.accent;
 }
 
 class AppTheme {
@@ -64,7 +63,7 @@ class AppColorRoles {
   const AppColorRoles();
   Color get primary => AppColors.accent;
   Color get error => AppColors.danger;
-  Color get primaryContainer => AppColors.softOrange;
+  Color get primaryContainer => AppColors.selectedSurface;
   Color get onPrimaryContainer => AppColors.text;
 }
 
@@ -129,7 +128,7 @@ class AppEmptyState extends StatelessWidget {
             width: 56,
             height: 56,
             decoration: const BoxDecoration(
-              color: AppColors.softOrange,
+              color: AppColors.selectedSurface,
               shape: BoxShape.circle,
             ),
             child: Icon(icon, size: 28, color: AppColors.text),
@@ -158,11 +157,12 @@ class AppPage extends StatelessWidget {
     this.bottomNavigationBar,
     this.floatingActionButton,
     this.backgroundColor,
+    this.statusBarBackground,
     this.extendBody = false,
     this.resizeToAvoidBottomInset = true,
   });
   final Widget? appBar, body, bottomNavigationBar, floatingActionButton;
-  final Color? backgroundColor;
+  final Color? backgroundColor, statusBarBackground;
   final bool extendBody, resizeToAvoidBottomInset;
   @override
   Widget build(BuildContext context) {
@@ -190,13 +190,16 @@ class AppPage extends StatelessWidget {
     );
     final darkSurface =
         (backgroundColor ?? AppColors.background).computeLuminance() < .3;
+    final darkStatus = statusBarBackground == null
+        ? darkSurface
+        : statusBarBackground!.computeLuminance() < .3;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle(
         statusBarColor: AppPalette.transparent,
-        statusBarIconBrightness: darkSurface
+        statusBarIconBrightness: darkStatus
             ? Brightness.light
             : Brightness.dark,
-        statusBarBrightness: darkSurface ? Brightness.dark : Brightness.light,
+        statusBarBrightness: darkStatus ? Brightness.dark : Brightness.light,
         systemNavigationBarColor: backgroundColor ?? AppColors.background,
         systemNavigationBarIconBrightness: darkSurface
             ? Brightness.light
@@ -224,6 +227,14 @@ class AppPage extends StatelessWidget {
                     Expanded(
                       child: Stack(
                         children: [
+                          if (statusBarBackground != null && appBar == null)
+                            Positioned(
+                              top: 0,
+                              left: 0,
+                              right: 0,
+                              height: media.padding.top,
+                              child: ColoredBox(color: statusBarBackground!),
+                            ),
                           Positioned.fill(child: pageBody),
                           if (floatingActionButton != null)
                             Positioned(
@@ -316,8 +327,9 @@ class AppHeader extends StatelessWidget {
               else if (automaticallyImplyLeading && Navigator.canPop(context))
                 AppIconButton(
                   tooltip: 'Quay lại',
-                  style: const AppButtonStyle(
+                  style: AppButtonStyle(
                     backgroundColor: AppPalette.transparent,
+                    foregroundColor: foregroundColor ?? AppColors.text,
                   ),
                   icon: const Icon(CupertinoIcons.arrow_left, size: 23),
                   onPressed: () => Navigator.maybePop(context),
@@ -752,7 +764,10 @@ class AppListRow extends StatelessWidget {
         children: [
           if (leading != null) ...[
             IconTheme(
-              data: const IconThemeData(color: AppColors.pine, size: 21),
+              data: const IconThemeData(
+                color: AppColors.accentStrong,
+                size: 21,
+              ),
               child: leading!,
             ),
             const SizedBox(width: 14),
@@ -807,7 +822,7 @@ class AppAvatar extends StatelessWidget {
     width: radius * 2,
     height: radius * 2,
     decoration: BoxDecoration(
-      color: backgroundColor ?? AppColors.softOrange,
+      color: backgroundColor ?? AppColors.selectedSurface,
       shape: BoxShape.circle,
     ),
     alignment: Alignment.center,
@@ -837,7 +852,7 @@ class AppBadge extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
             decoration: BoxDecoration(
-              color: AppColors.accent,
+              color: AppColors.danger,
               borderRadius: BorderRadius.circular(12),
             ),
             child: DefaultTextStyle(
@@ -905,7 +920,7 @@ class AppChip extends StatelessWidget {
         child: DefaultTextStyle.merge(
           style: TextStyle(
             fontSize: 13,
-            fontWeight: FontWeight.w600,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
             color:
                 selected &&
                     (selectedColor ?? AppColors.text).computeLuminance() < .4
@@ -1148,7 +1163,7 @@ class _AppFieldState extends State<AppField> {
                     ? AppColors.danger
                     : fieldFocus.hasFocus
                     ? AppColors.accent
-                    : AppColors.border,
+                    : AppColors.controlBorder,
                 width: fieldFocus.hasFocus || d.errorText != null ? 1.6 : 1,
               ),
             ),

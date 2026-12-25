@@ -222,7 +222,7 @@ Widget _clusterPin(int count, {bool warning = false}) => Semantics(
     label: const Icon(AppIcons.priorityHigh, size: 10, color: AppPalette.white),
     child: Container(
       decoration: BoxDecoration(
-        color: AppColors.pine,
+        color: AppColors.accentStrong,
         shape: BoxShape.circle,
         border: Border.all(color: AppPalette.white, width: 3),
         boxShadow: AppShadows.card,

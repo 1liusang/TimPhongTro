@@ -191,24 +191,59 @@ class ProfileScreen extends StatelessWidget {
         children: [
           const AppScreenTitle('Cá nhân'),
           const SizedBox(height: 24),
-          const Row(
-            children: [
-              BrandMark(size: 38),
-              SizedBox(width: 10),
-              Flexible(child: Text('Trọ Tốt', style: AppType.sectionTitle)),
-            ],
-          ),
-          const SizedBox(height: 22),
-          const Text('Lưu lại phòng bạn thích', style: AppType.itemTitle),
-          const SizedBox(height: 6),
-          const Text(
-            'Đăng nhập để xem lại phòng, nhắn tin hoặc hẹn xem với người đăng.',
-            style: AppType.body,
-          ),
-          const SizedBox(height: 20),
-          AppButton(
-            onPressed: () => AuthScope.require(context),
-            child: const Text('Đăng nhập / Đăng ký'),
+          AppPanel(
+            color: AppColors.masthead,
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Row(
+                    children: [
+                      BrandMark(
+                        size: 32,
+                        color: AppColors.brandMark,
+                        checkColor: AppColors.masthead,
+                      ),
+                      SizedBox(width: 9),
+                      Flexible(
+                        child: Text(
+                          'Trọ Tốt',
+                          style: TextStyle(
+                            color: AppColors.surface,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 22),
+                  Text(
+                    'Lưu lại phòng bạn thích',
+                    style: AppType.sectionTitle.copyWith(
+                      color: AppColors.surface,
+                    ),
+                  ),
+                  const SizedBox(height: 7),
+                  Text(
+                    'Đăng nhập để xem lại phòng, nhắn tin hoặc hẹn xem với người đăng.',
+                    style: AppType.body.copyWith(
+                      color: AppColors.mastheadMuted,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  AppButton(
+                    onPressed: () => AuthScope.require(context),
+                    style: const AppButtonStyle(
+                      backgroundColor: AppColors.brandMark,
+                      foregroundColor: AppColors.masthead,
+                    ),
+                    child: const Text('Đăng nhập / Đăng ký'),
+                  ),
+                ],
+              ),
+            ),
           ),
           if (auth.error != null)
             Padding(
@@ -430,7 +465,7 @@ class ProfileScreen extends StatelessWidget {
                           },
                     child: const Text(
                       'Đăng xuất',
-                      style: TextStyle(color: AppColors.accent),
+                      style: TextStyle(color: AppColors.danger),
                     ),
                   ),
               ],
@@ -500,7 +535,7 @@ class _ProfileGroup extends StatelessWidget {
                       ? null
                       : Text(
                           link.$3!,
-                          style: const TextStyle(color: AppColors.accent),
+                          style: const TextStyle(color: AppColors.warning),
                         ),
                   trailing: const Icon(
                     CupertinoIcons.chevron_right,
@@ -560,7 +595,7 @@ class _Chat extends StatelessWidget {
           children: [
             AppAvatar(
               radius: 25,
-              backgroundColor: AppColors.softOrange,
+              backgroundColor: AppColors.selectedSurface,
               child: Text(
                 name[0],
                 style: const TextStyle(

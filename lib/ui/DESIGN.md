@@ -5,19 +5,24 @@
 ## Nhận diện và điều khiển
 
 - Dùng [bộ điều khiển chung](kit.dart) trên Flutter Widgets và Cupertino. Giữ `uses-material-design: false`. Tránh các thành phần Material, màu theo hình nền và giao diện AOSP mặc định.
-- Màu và kiểu chữ lấy từ [design_system.dart](design_system.dart). Biểu tượng mái nhà có dấu kiểm dùng chung nhận diện với dashboard.
+- Màu và kiểu chữ lấy từ [design_system.dart](design_system.dart). Trên điện thoại, mái nhà có dấu kiểm dùng màu xanh petrol trên nền sáng, màu bạc hà trên nền đậm.
 - Dùng Be Vietnam Pro 400, 600 và 700. Tiêu đề trang 27, tiêu đề nhóm 20, tên phòng 16, giá 19, nội dung 15 và chữ phụ 13. Đơn vị tính theo điểm ảnh logic của Flutter.
 - Lề ngang 20, cách nhóm 24. Bo góc ô nhập 13, nút 14, bảng thông tin 16, thanh điều hướng 34. Chừa 100 điểm ở cuối nội dung có thanh nổi, cộng phần an toàn của thiết bị.
 
 | Vai trò | Màu |
 | --- | --- |
-| Nền trang | `#FAF9F6` |
+| Nền trang | `#F3F7F9` |
 | Bề mặt | `#FFFFFF` |
-| Chữ chính, chữ phụ | `#182E2B`, `#596965` |
-| Giá, nút chính, mục đang mở | `#C64229` |
-| Vị trí và trạng thái tích cực | `#156353` trên `#DCF1E8` |
-| Lựa chọn bộ lọc | `#FFE9DD` viền `#C64229` |
-| Nền phụ, đường phân cách | `#F0F2EE`, `#DCE3DF` |
+| Chữ chính, chữ phụ | `#112E3A`, `#516975` |
+| Đầu trang, chữ phụ trên nền đậm | `#073E4A`, `#CCE3E7` |
+| Biểu tượng và nút trên nền đậm | `#83EDCF` |
+| Giá, nút chính, mục đang mở | `#006B70` |
+| Khu vực và bộ lọc đang chọn | `#00565D` trên `#DCF4F0`, viền chọn `#006B70` |
+| Nền phụ, đường phân cách, viền ô nhập | `#EEF3F6`, `#D6E2E8`, `#778F9B` |
+| Phòng đã lưu | Tim đặc `#C33255` |
+| Chờ xác nhận, đã xác nhận, lỗi | `#89500F`, `#146643`, `#B1263F` kèm nhãn trạng thái |
+
+Kiểm tra tương phản chữ và viền bằng `test/mobile_palette_test.dart`. Luôn đọc được trạng thái từ nhãn, hình dạng hoặc biểu tượng khi không phân biệt được màu.
 
 ## Luồng chính
 

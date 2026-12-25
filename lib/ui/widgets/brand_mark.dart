@@ -3,21 +3,29 @@ import '../design_system.dart';
 
 /// The roof and check used on the Trọ Tốt sign-in screen.
 class BrandMark extends StatelessWidget {
-  const BrandMark({super.key, this.size = 36, this.color = AppColors.accent});
+  const BrandMark({
+    super.key,
+    this.size = 36,
+    this.color = AppColors.accent,
+    this.checkColor = AppColors.surface,
+  });
 
   final double size;
-  final Color color;
+  final Color color, checkColor;
 
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
-    child: CustomPaint(size: Size.square(size), painter: _Roof(color)),
+    child: CustomPaint(
+      size: Size.square(size),
+      painter: _Roof(color, checkColor),
+    ),
   );
 }
 
 class _Roof extends CustomPainter {
-  const _Roof(this.color);
+  const _Roof(this.color, this.checkColor);
 
-  final Color color;
+  final Color color, checkColor;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -41,7 +49,7 @@ class _Roof extends CustomPainter {
         ..lineTo(15, 23)
         ..lineTo(23.5, 14),
       Paint()
-        ..color = AppColors.surface
+        ..color = checkColor
         ..strokeWidth = 3
         ..style = PaintingStyle.stroke
         ..strokeJoin = StrokeJoin.round
@@ -50,5 +58,6 @@ class _Roof extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_Roof oldDelegate) => oldDelegate.color != color;
+  bool shouldRepaint(_Roof oldDelegate) =>
+      oldDelegate.color != color || oldDelegate.checkColor != checkColor;
 }

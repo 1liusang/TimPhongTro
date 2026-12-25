@@ -6,7 +6,7 @@
         <item name="android:statusBarColor">@color/trotot_canvas</item>
         <item name="android:navigationBarColor">@color/trotot_canvas</item>
         <item name="android:windowLightStatusBar">true</item>
-        <item name="android:colorAccent">@color/trotot_coral</item>
+        <item name="android:colorAccent">@color/trotot_accent</item>
     </style>
     <style name="LaunchTheme" parent="NormalTheme">
         <item name="android:windowBackground">@drawable/launch_background</item>

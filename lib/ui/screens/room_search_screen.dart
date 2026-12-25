@@ -82,7 +82,7 @@ class _RoomSearchScreenState extends State<RoomSearchScreen> {
                       showRoomFilters(context, widget.store);
                     },
                     style: const AppButtonStyle(
-                      backgroundColor: AppColors.text,
+                      backgroundColor: AppColors.masthead,
                       foregroundColor: AppColors.surface,
                     ),
                     icon: const Icon(CupertinoIcons.slider_horizontal_3),
@@ -120,7 +120,7 @@ class _RoomSearchScreenState extends State<RoomSearchScreen> {
                             tooltip: 'Xem trên bản đồ',
                             icon: const Icon(
                               CupertinoIcons.map,
-                              color: AppColors.pine,
+                              color: AppColors.accentStrong,
                             ),
                             onPressed: () {
                               FocusScope.of(context).unfocus();

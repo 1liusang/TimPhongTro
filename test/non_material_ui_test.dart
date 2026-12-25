@@ -199,7 +199,7 @@ void main() {
       expect(selected, isTrue);
       expect(tester.takeException(), isNull);
       expectNoMaterial();
-      expect(AppColors.background, const Color(0xFFFAF9F6));
+      expect(AppColors.background, const Color(0xFFF3F7F9));
     },
   );
 }

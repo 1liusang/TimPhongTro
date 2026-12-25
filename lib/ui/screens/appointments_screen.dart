@@ -81,7 +81,7 @@ class _AppointmentsScreenState extends State<AppointmentsScreen> {
                                 selected: selected,
                                 onSelected: (_) =>
                                     setState(() => _activeTab = tab),
-                                selectedColor: AppColors.softOrange,
+                                selectedColor: AppColors.selectedSurface,
                                 backgroundColor: AppColors.background,
                                 labelStyle: TextStyle(
                                   fontWeight: selected
@@ -139,19 +139,17 @@ class _AppointmentsScreenState extends State<AppointmentsScreen> {
                               '${apt.dateTime.day.toString().padLeft(2, '0')}/${apt.dateTime.month.toString().padLeft(2, '0')}/${apt.dateTime.year}';
 
                           final statusColor = switch (apt.status) {
-                            AppointmentStatus.pending => AppColors.accent,
-                            AppointmentStatus.confirmed => const Color(
-                              0xFF2E7D32,
-                            ),
+                            AppointmentStatus.pending => AppColors.warning,
+                            AppointmentStatus.confirmed => AppColors.success,
                             AppointmentStatus.cancelled => AppColors.muted,
                           };
 
                           final statusBg = switch (apt.status) {
-                            AppointmentStatus.pending => AppColors.softOrange,
-                            AppointmentStatus.confirmed => AppColors.softGreen,
-                            AppointmentStatus.cancelled => const Color(
-                              0xFFEEEEEE,
-                            ),
+                            AppointmentStatus.pending =>
+                              AppColors.warningSurface,
+                            AppointmentStatus.confirmed =>
+                              AppColors.successSurface,
+                            AppointmentStatus.cancelled => AppColors.subtle,
                           };
 
                           return Container(
@@ -331,7 +329,8 @@ class _AppointmentsScreenState extends State<AppointmentsScreen> {
                                         );
                                       },
                                       style: AppButton.styleFrom(
-                                        backgroundColor: AppColors.softOrange,
+                                        backgroundColor:
+                                            AppColors.selectedSurface,
                                         foregroundColor: AppColors.accent,
                                         elevation: 0,
                                         shape: AppShape(

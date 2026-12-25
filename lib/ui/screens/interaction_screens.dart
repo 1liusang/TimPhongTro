@@ -397,7 +397,7 @@ class _DirectChatScreenState extends State<DirectChatScreen> {
       final roomContext = Column(
         children: [
           AppPanel(
-            color: AppColors.softGreen,
+            color: AppColors.secondarySurface,
             child: AppListRow(
               title: Text(
                 conversation.room.title,
@@ -406,7 +406,7 @@ class _DirectChatScreenState extends State<DirectChatScreen> {
               ),
               subtitle: Text(
                 conversation.room.price,
-                style: AppType.label.copyWith(color: AppColors.pine),
+                style: AppType.label.copyWith(color: AppColors.accentStrong),
               ),
               trailing:
                   !conversation.isOwner && conversation.available && canSend
@@ -524,7 +524,7 @@ class _DirectChatScreenState extends State<DirectChatScreen> {
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
                           color: message.isMe
-                              ? AppColors.softGreen
+                              ? AppColors.secondarySurface
                               : AppPalette.white,
                           borderRadius: BorderRadius.only(
                             topLeft: const Radius.circular(16),
@@ -637,7 +637,7 @@ class _DirectChatScreenState extends State<DirectChatScreen> {
                       onPressed: sending || !canSend ? null : send,
                       tooltip: 'Gửi tin nhắn',
                       style: const AppButtonStyle(
-                        backgroundColor: AppColors.pine,
+                        backgroundColor: AppColors.accentStrong,
                         foregroundColor: AppColors.surface,
                       ),
                       icon: sending
@@ -1070,19 +1070,21 @@ class _RemoteAppointmentsScreenState extends State<RemoteAppointmentsScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                item.room.title,
-                                style: const TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
+                              Text(item.room.title, style: AppType.itemTitle),
+                              const SizedBox(height: 6),
                               Text(
                                 item.label,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
+                                style: AppType.label.copyWith(
+                                  color: switch (item.status) {
+                                    'pending' => AppColors.warning,
+                                    'confirmed' ||
+                                    'completed' => AppColors.success,
+                                    'rejected' => AppColors.danger,
+                                    _ => AppColors.muted,
+                                  },
                                 ),
                               ),
+                              const SizedBox(height: 12),
                               Text(
                                 'Lịch hiện tại: ${formatMeetingTime(item.startsAt)}',
                               ),

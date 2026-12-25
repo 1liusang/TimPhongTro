@@ -94,7 +94,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   width: 7,
                   height: 7,
                   decoration: const BoxDecoration(
-                    color: AppColors.pine,
+                    color: AppColors.accentStrong,
                     shape: BoxShape.circle,
                   ),
                 ),
@@ -152,7 +152,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   width: 44,
                   height: 44,
                   decoration: BoxDecoration(
-                    color: AppColors.softOrange,
+                    color: AppColors.selectedSurface,
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: const Icon(
@@ -199,7 +199,7 @@ class _ChatScreenState extends State<ChatScreen> {
                     ),
                   ),
                   style: AppTextButton.styleFrom(
-                    backgroundColor: AppColors.softOrange,
+                    backgroundColor: AppColors.selectedSurface,
                     foregroundColor: AppColors.accent,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 12,
@@ -305,7 +305,7 @@ class _ChatScreenState extends State<ChatScreen> {
                           fontWeight: FontWeight.w600,
                         ),
                       ),
-                      backgroundColor: AppColors.softOrange,
+                      backgroundColor: AppColors.selectedSurface,
                       side: BorderSide.none,
                       shape: AppShape(borderRadius: BorderRadius.circular(14)),
                       onPressed: () => _send(prompt),

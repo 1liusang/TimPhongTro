@@ -39,7 +39,7 @@ class HomeScreen extends StatelessWidget {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: AppLayout.pageInsets(
             context,
-            top: 10,
+            top: 0,
             horizontal: 0,
             bottom: 22,
           ),
@@ -152,140 +152,166 @@ class _HomeTools extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          child: Row(
-            children: [
-              const BrandMark(size: 39),
-              const SizedBox(width: 11),
-              Expanded(
-                child: AppTap(
-                  label: 'Đổi khu vực tìm phòng',
-                  onTap: () => Navigator.push(
-                    context,
-                    CupertinoPageRoute(
-                      builder: (_) => SearchAreaScreen(store: store),
-                    ),
-                  ),
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: 50),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Flexible(
-                              child: Text(
-                                store.searchPlace.name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppType.sectionTitle,
-                              ),
+        ColoredBox(
+          color: AppColors.masthead,
+          child: Padding(
+            padding: const EdgeInsets.only(top: 9, bottom: 17),
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Row(
+                    children: [
+                      const BrandMark(
+                        size: 37,
+                        color: AppColors.brandMark,
+                        checkColor: AppColors.masthead,
+                      ),
+                      const SizedBox(width: 11),
+                      Expanded(
+                        child: AppTap(
+                          label: 'Đổi khu vực tìm phòng',
+                          onTap: () => Navigator.push(
+                            context,
+                            CupertinoPageRoute(
+                              builder: (_) => SearchAreaScreen(store: store),
                             ),
-                            const SizedBox(width: 6),
-                            const Icon(CupertinoIcons.chevron_down, size: 14),
-                          ],
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          area,
-                          style: AppType.supporting,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              AppIconButton(
-                tooltip: 'Thông báo',
-                style: const AppButtonStyle(
-                  backgroundColor: AppPalette.transparent,
-                ),
-                onPressed: () => AuthScope.run(context, () {
-                  notifications?.refresh();
-                  Navigator.push(
-                    context,
-                    CupertinoPageRoute(
-                      builder: (_) => NotificationsScreen(rooms: store),
-                    ),
-                  );
-                }),
-                icon: AppBadge(
-                  isLabelVisible: unread > 0,
-                  label: Text(unread > 99 ? '99+' : '$unread'),
-                  child: const Icon(CupertinoIcons.bell, size: 25),
-                ),
-              ),
-            ],
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 7),
-          child: Row(
-            children: [
-              Expanded(
-                child: AppTap(
-                  label: 'Tìm phòng',
-                  onTap: () => Navigator.push(
-                    context,
-                    CupertinoPageRoute(
-                      builder: (_) => RoomSearchScreen(store: store),
-                    ),
-                  ),
-                  child: Container(
-                    height: 52,
-                    padding: const EdgeInsets.symmetric(horizontal: 15),
-                    decoration: BoxDecoration(
-                      color: AppColors.surface,
-                      borderRadius: BorderRadius.circular(15),
-                      border: Border.all(color: AppColors.border),
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(CupertinoIcons.search, size: 21),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            store.query.isEmpty
-                                ? 'Tên đường, khu vực, tiện nghi'
-                                : store.query,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 14,
-                              color: store.query.isEmpty
-                                  ? AppColors.muted
-                                  : AppColors.text,
+                          ),
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(minHeight: 50),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Flexible(
+                                      child: Text(
+                                        store.searchPlace.name,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: AppType.sectionTitle.copyWith(
+                                          color: AppColors.surface,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    const Icon(
+                                      CupertinoIcons.chevron_down,
+                                      size: 15,
+                                      color: AppColors.brandMark,
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  area,
+                                  style: AppType.supporting.copyWith(
+                                    color: AppColors.mastheadMuted,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ],
                             ),
                           ),
                         ),
-                      ],
-                    ),
+                      ),
+                      AppIconButton(
+                        tooltip: 'Thông báo',
+                        style: const AppButtonStyle(
+                          backgroundColor: AppPalette.transparent,
+                          foregroundColor: AppColors.surface,
+                        ),
+                        onPressed: () => AuthScope.run(context, () {
+                          notifications?.refresh();
+                          Navigator.push(
+                            context,
+                            CupertinoPageRoute(
+                              builder: (_) => NotificationsScreen(rooms: store),
+                            ),
+                          );
+                        }),
+                        icon: AppBadge(
+                          isLabelVisible: unread > 0,
+                          label: Text(unread > 99 ? '99+' : '$unread'),
+                          child: const Icon(CupertinoIcons.bell, size: 25),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-              ),
-              const SizedBox(width: 10),
-              AppIconButton(
-                tooltip: 'Bộ lọc',
-                onPressed: () => showRoomFilters(context, store),
-                style: const AppButtonStyle(
-                  backgroundColor: AppColors.text,
-                  foregroundColor: AppColors.surface,
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: AppTap(
+                          label: 'Tìm phòng',
+                          onTap: () => Navigator.push(
+                            context,
+                            CupertinoPageRoute(
+                              builder: (_) => RoomSearchScreen(store: store),
+                            ),
+                          ),
+                          child: Container(
+                            height: 48,
+                            padding: const EdgeInsets.symmetric(horizontal: 15),
+                            decoration: BoxDecoration(
+                              color: AppColors.surface,
+                              borderRadius: BorderRadius.circular(15),
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(
+                                  CupertinoIcons.search,
+                                  size: 21,
+                                  color: AppColors.accentStrong,
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    store.query.isEmpty
+                                        ? 'Tên đường, khu vực, tiện nghi'
+                                        : store.query,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      color: store.query.isEmpty
+                                          ? AppColors.muted
+                                          : AppColors.text,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      AppIconButton(
+                        tooltip: 'Bộ lọc',
+                        onPressed: () => showRoomFilters(context, store),
+                        style: const AppButtonStyle(
+                          backgroundColor: AppColors.brandMark,
+                          foregroundColor: AppColors.masthead,
+                        ),
+                        icon: AppBadge(
+                          isLabelVisible: hasDetails,
+                          child: const Icon(CupertinoIcons.slider_horizontal_3),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-                icon: AppBadge(
-                  isLabelVisible: hasDetails,
-                  child: const Icon(CupertinoIcons.slider_horizontal_3),
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 20),
+          padding: const EdgeInsets.fromLTRB(20, 5, 20, 0),
           child: Row(
             children: [
               for (final type in catalogSearchTypes(
@@ -301,7 +327,7 @@ class _HomeTools extends StatelessWidget {
           ),
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+          padding: const EdgeInsets.fromLTRB(20, 5, 20, 0),
           child: AppTap(
             label: 'Xem phòng trên bản đồ',
             onTap: () => Navigator.push(
@@ -312,21 +338,23 @@ class _HomeTools extends StatelessWidget {
               constraints: const BoxConstraints(minHeight: 50),
               padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
               decoration: BoxDecoration(
-                color: AppColors.softGreen,
+                color: AppColors.selectedSurface,
                 borderRadius: BorderRadius.circular(AppRadii.field),
               ),
               child: Row(
                 children: [
                   const Icon(
                     CupertinoIcons.map,
-                    color: AppColors.pine,
+                    color: AppColors.accentStrong,
                     size: 21,
                   ),
                   const SizedBox(width: 9),
                   Expanded(
                     child: Text(
                       'Bản đồ khu vực',
-                      style: AppType.label.copyWith(color: AppColors.pine),
+                      style: AppType.label.copyWith(
+                        color: AppColors.accentStrong,
+                      ),
                     ),
                   ),
                   if (!store.loading && store.error == null) ...[
@@ -334,7 +362,9 @@ class _HomeTools extends StatelessWidget {
                       fit: FlexFit.tight,
                       child: Text(
                         '$count phòng',
-                        style: AppType.label.copyWith(color: AppColors.pine),
+                        style: AppType.label.copyWith(
+                          color: AppColors.accentStrong,
+                        ),
                         textAlign: TextAlign.end,
                       ),
                     ),
@@ -342,7 +372,7 @@ class _HomeTools extends StatelessWidget {
                   ],
                   const Icon(
                     CupertinoIcons.arrow_up_right,
-                    color: AppColors.pine,
+                    color: AppColors.accentStrong,
                     size: 17,
                   ),
                 ],
@@ -382,7 +412,7 @@ class _Category extends StatelessWidget {
                 catalogLabel(context, 'roomTypes', value),
                 style: TextStyle(
                   fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-                  color: selected ? AppColors.text : AppColors.muted,
+                  color: selected ? AppColors.accentStrong : AppColors.muted,
                   fontSize: 14,
                 ),
               ),
@@ -392,7 +422,7 @@ class _Category extends StatelessWidget {
                     ? Duration.zero
                     : const Duration(milliseconds: 190),
                 height: 3,
-                width: selected ? 24 : 0,
+                width: selected ? 32 : 0,
                 decoration: BoxDecoration(
                   color: AppColors.accent,
                   borderRadius: BorderRadius.circular(2),

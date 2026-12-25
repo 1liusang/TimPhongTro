@@ -56,52 +56,53 @@ Widget osmAttribution() => Align(
   ),
 );
 
-Widget mapPin({String? label, bool selected = false, bool warning = false}) =>
-    Semantics(
-      label: warning ? 'Có phản ánh môi trường đã duyệt' : null,
-      child: Container(
-        padding: label == null
-            ? const EdgeInsets.all(9)
-            : const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-        decoration: BoxDecoration(
-          color: selected ? AppColors.accent : AppColors.surface,
-          borderRadius: BorderRadius.circular(15),
-          border: Border.all(color: AppColors.accent, width: selected ? 2 : 1),
-          boxShadow: AppShadows.card,
-        ),
-        child: label == null
-            ? Icon(
-                warning
-                    ? AppIcons.warningAmberRounded
-                    : AppIcons.locationOnRounded,
-                color: selected ? AppPalette.white : AppColors.accent,
-                size: 22,
-              )
-            : FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (warning)
-                      const Padding(
-                        padding: EdgeInsets.only(right: 3),
-                        child: Icon(
-                          AppIcons.warningAmberRounded,
-                          size: 14,
-                          color: AppPalette.deepOrange,
-                        ),
-                      ),
-                    Text(
-                      label,
-                      maxLines: 1,
-                      style: TextStyle(
-                        color: selected ? AppPalette.white : AppColors.accent,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w800,
-                      ),
+Widget mapPin({
+  String? label,
+  bool selected = false,
+  bool warning = false,
+}) => Semantics(
+  label: warning ? 'Có phản ánh môi trường đã duyệt' : null,
+  child: Container(
+    padding: label == null
+        ? const EdgeInsets.all(9)
+        : const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+    decoration: BoxDecoration(
+      color: selected ? AppColors.accent : AppColors.surface,
+      borderRadius: BorderRadius.circular(15),
+      border: Border.all(color: AppColors.accent, width: selected ? 2 : 1),
+      boxShadow: AppShadows.card,
+    ),
+    child: label == null
+        ? Icon(
+            warning ? AppIcons.warningAmberRounded : AppIcons.locationOnRounded,
+            color: selected ? AppPalette.white : AppColors.accent,
+            size: 22,
+          )
+        : FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (warning)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 3),
+                    child: Icon(
+                      AppIcons.warningAmberRounded,
+                      size: 14,
+                      color: selected ? AppColors.surface : AppColors.warning,
                     ),
-                  ],
+                  ),
+                Text(
+                  label,
+                  maxLines: 1,
+                  style: TextStyle(
+                    color: selected ? AppPalette.white : AppColors.accent,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
-              ),
-      ),
-    );
+              ],
+            ),
+          ),
+  ),
+);

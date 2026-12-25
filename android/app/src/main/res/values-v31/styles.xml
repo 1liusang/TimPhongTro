@@ -2,6 +2,6 @@
 <resources>
     <style name="LaunchTheme" parent="NormalTheme">
         <item name="android:windowSplashScreenBackground">@color/trotot_canvas</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@drawable/trotot_icon</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/trotot_splash</item>
     </style>
 </resources>

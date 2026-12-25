@@ -178,18 +178,23 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   width: 42,
                   height: 42,
                   decoration: BoxDecoration(
-                    color: item.read ? AppColors.subtle : AppColors.softGreen,
+                    color: item.read
+                        ? AppColors.subtle
+                        : AppColors.secondarySurface,
                     borderRadius: BorderRadius.circular(13),
                   ),
-                  child: Icon(switch (item.kind) {
-                    'listing' => CupertinoIcons.house,
-                    'appointment' => CupertinoIcons.calendar,
-                    'message' => CupertinoIcons.chat_bubble,
-                    'roommate' => CupertinoIcons.person_2,
-                    'account' => CupertinoIcons.person,
-                    'environment' => CupertinoIcons.flag,
-                    _ => CupertinoIcons.bell,
-                  }, color: item.read ? AppColors.muted : AppColors.pine),
+                  child: Icon(
+                    switch (item.kind) {
+                      'listing' => CupertinoIcons.house,
+                      'appointment' => CupertinoIcons.calendar,
+                      'message' => CupertinoIcons.chat_bubble,
+                      'roommate' => CupertinoIcons.person_2,
+                      'account' => CupertinoIcons.person,
+                      'environment' => CupertinoIcons.flag,
+                      _ => CupertinoIcons.bell,
+                    },
+                    color: item.read ? AppColors.muted : AppColors.accentStrong,
+                  ),
                 ),
                 title: Text(
                   item.title,
