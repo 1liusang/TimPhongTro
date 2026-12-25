@@ -103,7 +103,7 @@ class HomeScreen extends StatelessWidget {
               );
             }
             return Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -153,20 +153,16 @@ class _HomeTools extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ColoredBox(
-          color: AppColors.masthead,
+          color: AppColors.header,
           child: Padding(
-            padding: const EdgeInsets.only(top: 9, bottom: 17),
+            padding: const EdgeInsets.only(top: 8, bottom: 14),
             child: Column(
               children: [
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: Row(
                     children: [
-                      const BrandMark(
-                        size: 37,
-                        color: AppColors.brandMark,
-                        checkColor: AppColors.masthead,
-                      ),
+                      const BrandMark(size: 38),
                       const SizedBox(width: 11),
                       Expanded(
                         child: AppTap(
@@ -190,16 +186,14 @@ class _HomeTools extends StatelessWidget {
                                         store.searchPlace.name,
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
-                                        style: AppType.sectionTitle.copyWith(
-                                          color: AppColors.surface,
-                                        ),
+                                        style: AppType.sectionTitle,
                                       ),
                                     ),
                                     const SizedBox(width: 6),
                                     const Icon(
                                       CupertinoIcons.chevron_down,
                                       size: 15,
-                                      color: AppColors.brandMark,
+                                      color: AppColors.accentStrong,
                                     ),
                                   ],
                                 ),
@@ -207,7 +201,7 @@ class _HomeTools extends StatelessWidget {
                                 Text(
                                   area,
                                   style: AppType.supporting.copyWith(
-                                    color: AppColors.mastheadMuted,
+                                    fontWeight: FontWeight.w600,
                                   ),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
@@ -221,7 +215,7 @@ class _HomeTools extends StatelessWidget {
                         tooltip: 'Thông báo',
                         style: const AppButtonStyle(
                           backgroundColor: AppPalette.transparent,
-                          foregroundColor: AppColors.surface,
+                          foregroundColor: AppColors.text,
                         ),
                         onPressed: () => AuthScope.run(context, () {
                           notifications?.refresh();
@@ -259,6 +253,7 @@ class _HomeTools extends StatelessWidget {
                             padding: const EdgeInsets.symmetric(horizontal: 15),
                             decoration: BoxDecoration(
                               color: AppColors.surface,
+                              boxShadow: AppShadows.control,
                               borderRadius: BorderRadius.circular(15),
                             ),
                             child: Row(
@@ -294,8 +289,8 @@ class _HomeTools extends StatelessWidget {
                         tooltip: 'Bộ lọc',
                         onPressed: () => showRoomFilters(context, store),
                         style: const AppButtonStyle(
-                          backgroundColor: AppColors.brandMark,
-                          foregroundColor: AppColors.masthead,
+                          backgroundColor: AppColors.accent,
+                          foregroundColor: AppColors.surface,
                         ),
                         icon: AppBadge(
                           isLabelVisible: hasDetails,
@@ -338,7 +333,8 @@ class _HomeTools extends StatelessWidget {
               constraints: const BoxConstraints(minHeight: 50),
               padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
               decoration: BoxDecoration(
-                color: AppColors.selectedSurface,
+                color: AppColors.surface,
+                border: Border.all(color: AppColors.border),
                 borderRadius: BorderRadius.circular(AppRadii.field),
               ),
               child: Row(
@@ -353,6 +349,7 @@ class _HomeTools extends StatelessWidget {
                     child: Text(
                       'Bản đồ khu vực',
                       style: AppType.label.copyWith(
+                        fontSize: 14,
                         color: AppColors.accentStrong,
                       ),
                     ),

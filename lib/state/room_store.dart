@@ -140,8 +140,12 @@ class RoomStore extends ChangeNotifier {
     LatLng(room.latitude, room.longitude),
   );
 
-  String distanceLabel(Room room) =>
-      '${distanceKm(room).toStringAsFixed(1).replaceAll('.', ',')} km đường thẳng tới ${searchPlace.name}';
+  String distanceLabel(Room room, {bool compact = false}) {
+    final km = distanceKm(room).toStringAsFixed(1).replaceAll('.', ',');
+    return compact
+        ? '$km km tới ${searchPlace.name}'
+        : '$km km đường thẳng tới ${searchPlace.name}';
+  }
 
   void setSearchPlace(SearchPlace place, double radiusKm) {
     if (!radiusKm.isFinite ||

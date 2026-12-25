@@ -2,17 +2,16 @@ import 'package:flutter/cupertino.dart';
 
 /// Static mobile palette. Pair semantic foregrounds with their named surfaces.
 abstract final class AppColors {
-  static const masthead = Color(0xFF073E4A);
-  static const mastheadMuted = Color(0xFFCCE3E7);
-  static const brandMark = Color(0xFF83EDCF);
+  static const header = Color(0xFFE1F9F3);
   static const accent = Color(0xFF006B70);
-  static const accentStrong = Color(0xFF00565D);
+  static const accentStrong = Color(0xFF00584F);
   static const selectedSurface = Color(0xFFDCF4F0);
   static const secondarySurface = Color(0xFFE5F1F7);
-  static const text = Color(0xFF112E3A);
-  static const muted = Color(0xFF516975);
+  static const text = Color(0xFF0B2330);
+  static const muted = Color(0xFF405965);
   static const background = Color(0xFFF3F7F9);
   static const surface = Color(0xFFFFFFFF);
+  static const clearSurface = Color(0xF5FFFFFF);
   static const subtle = Color(0xFFEEF3F6);
   static const border = Color(0xFFD6E2E8);
   static const controlBorder = Color(0xFF778F9B);
@@ -28,6 +27,10 @@ abstract final class AppColors {
 }
 
 abstract final class AppShadows {
+  static const listing = [
+    BoxShadow(color: Color(0x0F0D3B4C), blurRadius: 16, offset: Offset(0, 5)),
+    BoxShadow(color: Color(0x080D3B4C), blurRadius: 3, offset: Offset(0, 1)),
+  ];
   static const card = [
     BoxShadow(color: Color(0x0B0B394F), blurRadius: 14, offset: Offset(0, 4)),
   ];
@@ -40,6 +43,7 @@ abstract final class AppShadows {
 }
 
 abstract final class AppRadii {
+  static const listing = 19.0;
   static const field = 13.0;
   static const card = 16.0;
   static const button = 14.0;
@@ -64,8 +68,15 @@ abstract final class AppLayout {
 }
 
 abstract final class AppType {
+  static const listingTitle = TextStyle(
+    fontSize: 18,
+    height: 1.32,
+    letterSpacing: -.35,
+    fontWeight: FontWeight.w700,
+    color: AppColors.text,
+  );
   static const price = TextStyle(
-    fontSize: 19,
+    fontSize: 21,
     height: 1.24,
     letterSpacing: -.5,
     fontWeight: FontWeight.w700,

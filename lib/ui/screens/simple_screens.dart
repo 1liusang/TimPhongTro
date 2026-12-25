@@ -192,7 +192,6 @@ class ProfileScreen extends StatelessWidget {
           const AppScreenTitle('Cá nhân'),
           const SizedBox(height: 24),
           AppPanel(
-            color: AppColors.masthead,
             child: Padding(
               padding: const EdgeInsets.all(20),
               child: Column(
@@ -200,17 +199,13 @@ class ProfileScreen extends StatelessWidget {
                 children: [
                   const Row(
                     children: [
-                      BrandMark(
-                        size: 32,
-                        color: AppColors.brandMark,
-                        checkColor: AppColors.masthead,
-                      ),
+                      BrandMark(size: 32),
                       SizedBox(width: 9),
                       Flexible(
                         child: Text(
                           'Trọ Tốt',
                           style: TextStyle(
-                            color: AppColors.surface,
+                            color: AppColors.text,
                             fontSize: 18,
                             fontWeight: FontWeight.w700,
                           ),
@@ -221,24 +216,17 @@ class ProfileScreen extends StatelessWidget {
                   const SizedBox(height: 22),
                   Text(
                     'Lưu lại phòng bạn thích',
-                    style: AppType.sectionTitle.copyWith(
-                      color: AppColors.surface,
-                    ),
+                    style: AppType.sectionTitle.copyWith(color: AppColors.text),
                   ),
                   const SizedBox(height: 7),
                   Text(
                     'Đăng nhập để xem lại phòng, nhắn tin hoặc hẹn xem với người đăng.',
-                    style: AppType.body.copyWith(
-                      color: AppColors.mastheadMuted,
-                    ),
+                    style: AppType.body.copyWith(color: AppColors.muted),
                   ),
                   const SizedBox(height: 20),
                   AppButton(
                     onPressed: () => AuthScope.require(context),
-                    style: const AppButtonStyle(
-                      backgroundColor: AppColors.brandMark,
-                      foregroundColor: AppColors.masthead,
-                    ),
+
                     child: const Text('Đăng nhập / Đăng ký'),
                   ),
                 ],
@@ -471,27 +459,34 @@ class ProfileScreen extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 15),
-            Row(
-              children: [
-                ProfileAvatar(data: user?.avatar ?? '', radius: 32),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        user?.name ?? 'Tài khoản',
-                        style: AppType.sectionTitle,
+            AppPanel(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Row(
+                  children: [
+                    ProfileAvatar(data: user?.avatar ?? '', radius: 32),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            user?.name ?? 'Tài khoản',
+                            style: AppType.sectionTitle,
+                          ),
+                          const SizedBox(height: 5),
+                          Text(
+                            user?.phone ?? '',
+                            style: AppType.body.copyWith(
+                              color: AppColors.muted,
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 5),
-                      Text(
-                        user?.phone ?? '',
-                        style: AppType.body.copyWith(color: AppColors.muted),
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
             _ProfileGroup(title: 'Hoạt động', links: activity),
             _ProfileGroup(title: 'Tài khoản và cài đặt', links: settings),

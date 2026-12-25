@@ -49,7 +49,7 @@ class _MainShellState extends State<MainShell> {
     return AppPage(
       extendBody: true,
       statusBarBackground: visibleIndex == 0 && !setup
-          ? AppColors.masthead
+          ? AppColors.header
           : null,
       body: SafeArea(bottom: false, child: pages[visibleIndex]),
       bottomNavigationBar: SafeArea(

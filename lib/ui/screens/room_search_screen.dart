@@ -82,7 +82,7 @@ class _RoomSearchScreenState extends State<RoomSearchScreen> {
                       showRoomFilters(context, widget.store);
                     },
                     style: const AppButtonStyle(
-                      backgroundColor: AppColors.masthead,
+                      backgroundColor: AppColors.accent,
                       foregroundColor: AppColors.surface,
                     ),
                     icon: const Icon(CupertinoIcons.slider_horizontal_3),
@@ -93,15 +93,18 @@ class _RoomSearchScreenState extends State<RoomSearchScreen> {
             Expanded(
               child: ListView.builder(
                 controller: _results,
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
                 keyboardDismissBehavior:
                     ScrollViewKeyboardDismissBehavior.onDrag,
                 itemCount: rooms.length + 1,
                 itemBuilder: (context, index) {
                   if (index > 0) {
-                    return RoomCard(
-                      room: rooms[index - 1],
-                      store: widget.store,
+                    return Padding(
+                      padding: const EdgeInsets.only(top: 6, bottom: 9),
+                      child: RoomCard(
+                        room: rooms[index - 1],
+                        store: widget.store,
+                      ),
                     );
                   }
                   return Column(

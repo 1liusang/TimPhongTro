@@ -9,6 +9,7 @@ import '../design_system.dart';
 import 'room_directions_screen.dart';
 import 'room_photo_gallery_screen.dart';
 import '../widgets/room_photo.dart';
+import '../widgets/room_surface.dart';
 import '../widgets/osm_map.dart';
 import 'map_screen.dart';
 import 'appointment_booking_screen.dart';
@@ -34,322 +35,321 @@ class RoomDetailScreen extends StatelessWidget {
           store.allRooms.where((r) => r.id == this.room.id).firstOrNull ??
           this.room;
       return AppPage(
-        backgroundColor: AppColors.surface,
         body: ListView(
-          padding: EdgeInsets.zero,
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 26),
           children: [
-            _RoomCover(room: room, store: store),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 19, 20, 30),
+            RoomSurface(
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(
-                    room.title,
-                    style: AppType.pageTitle.copyWith(
-                      fontSize: 24,
-                      letterSpacing: -.62,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Text(room.price, style: AppType.price.copyWith(fontSize: 22)),
-                  const SizedBox(height: 18),
-                  _Info(
-                    AppIcons.placeOutlined,
-                    '${room.address}\n${store.distanceLabel(room)}',
-                  ),
-                  _Info(
-                    AppIcons.squareFootRounded,
-                    [
-                      catalogLabel(context, 'roomTypes', room.type),
-                      room.area,
-                      if (room.fromNhaTot)
-                        'Nguồn Nhà Tốt'
-                      else if (room.availableDate.isNotEmpty)
-                        'Ngày vào ở: ${room.availableDate}',
-                    ].join(' · '),
-                  ),
-                  SizedBox(
-                    width: double.infinity,
-                    child: AppOutlineButton.icon(
-                      onPressed: () => openRoomDirections(context, room),
-                      icon: const Icon(AppIcons.directionsRounded),
-                      label: const Text('Chỉ đường đến phòng'),
-                      style: AppOutlineButton.styleFrom(
-                        foregroundColor: AppColors.accentStrong,
-                      ),
-                    ),
-                  ),
-                  if (room.contactName.isNotEmpty) ...[
-                    const SizedBox(height: 22),
-                    Text(
-                      'Người đăng: ${room.contactName}',
-                      style: const TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                    if (room.ownerId.isNotEmpty &&
-                        AuthScope.of(context) != null)
-                      AppTextButton.icon(
-                        onPressed: () => Navigator.push(
-                          context,
-                          CupertinoPageRoute(
-                            builder: (_) => PublicPosterProfileScreen(
-                              api: AuthScope.of(context)!.api,
-                              ownerId: room.ownerId,
-                              rooms: store,
+                  _RoomCover(room: room, store: store),
+                  Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          room.title,
+                          style: AppType.pageTitle.copyWith(
+                            fontSize: 24,
+                            letterSpacing: -.62,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          room.price,
+                          style: AppType.price.copyWith(fontSize: 22),
+                        ),
+                        const SizedBox(height: 18),
+                        _Info(
+                          AppIcons.placeOutlined,
+                          '${room.address}\n${store.distanceLabel(room)}',
+                        ),
+                        _Info(
+                          AppIcons.squareFootRounded,
+                          [
+                            catalogLabel(context, 'roomTypes', room.type),
+                            room.area,
+                            if (room.fromNhaTot)
+                              'Nguồn Nhà Tốt'
+                            else if (room.availableDate.isNotEmpty)
+                              'Ngày vào ở: ${room.availableDate}',
+                          ].join(' · '),
+                        ),
+                        SizedBox(
+                          width: double.infinity,
+                          child: AppOutlineButton.icon(
+                            onPressed: () => openRoomDirections(context, room),
+                            icon: const Icon(AppIcons.directionsRounded),
+                            label: const Text('Chỉ đường đến phòng'),
+                            style: AppOutlineButton.styleFrom(
+                              foregroundColor: AppColors.accentStrong,
                             ),
                           ),
                         ),
-                        icon: const Icon(AppIcons.accountCircleOutlined),
-                        label: const Text('Xem hồ sơ người đăng'),
-                      ),
-                    if (room.phone != null)
-                      Text('Điện thoại công khai: ${room.phone}'),
+                        if (room.contactName.isNotEmpty) ...[
+                          const SizedBox(height: 22),
+                          Text(
+                            'Người đăng: ${room.contactName}',
+                            style: const TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                          if (room.ownerId.isNotEmpty &&
+                              AuthScope.of(context) != null)
+                            AppTextButton.icon(
+                              onPressed: () => Navigator.push(
+                                context,
+                                CupertinoPageRoute(
+                                  builder: (_) => PublicPosterProfileScreen(
+                                    api: AuthScope.of(context)!.api,
+                                    ownerId: room.ownerId,
+                                    rooms: store,
+                                  ),
+                                ),
+                              ),
+                              icon: const Icon(AppIcons.accountCircleOutlined),
+                              label: const Text('Xem hồ sơ người đăng'),
+                            ),
+                          if (room.phone != null)
+                            Text('Điện thoại công khai: ${room.phone}'),
 
-                    if (room.rules.isNotEmpty) Text('Nội quy: ${room.rules}'),
-                    if (room.isShared) ...[
-                      if (room.availableSlots != null)
-                        Text('Số chỗ cần tìm: ${room.availableSlots}'),
-                      Text('Người đang ở: ${room.roommates}'),
-                      Text('Mong muốn: ${room.preferences}'),
-                      Text('Chia chi phí: ${room.sharingCosts}'),
-                      if (InteractionScope.of(context) != null)
-                        AppButton.icon(
-                          onPressed:
-                              !store.isAvailable(room) &&
-                                  room.id.split(':').first !=
-                                      InteractionScope.of(context)?.userId
-                              ? null
-                              : () => AuthScope.run(context, () {
-                                  final remote = InteractionScope.of(context)!;
-                                  final owner =
-                                      room.id.split(':').first == remote.userId;
-                                  Navigator.push(
-                                    context,
-                                    CupertinoPageRoute(
-                                      builder: (_) => owner
-                                          ? RoommateRequestsScreen(
-                                              store: remote,
-                                              initialGroup: 'received',
-                                              roomId: room.id,
-                                            )
-                                          : RoommateApplyScreen(
-                                              store: remote,
-                                              room: room,
-                                            ),
-                                    ),
-                                  );
-                                }),
-                          icon: const Icon(AppIcons.peopleOutline),
-                          label: Text(
-                            room.id.split(':').first ==
-                                    InteractionScope.of(context)?.userId
-                                ? 'Quản lý yêu cầu ở ghép'
-                                : 'Gửi yêu cầu ở ghép',
+                          if (room.rules.isNotEmpty)
+                            Text('Nội quy: ${room.rules}'),
+                          if (room.isShared) ...[
+                            if (room.availableSlots != null)
+                              Text('Số chỗ cần tìm: ${room.availableSlots}'),
+                            Text('Người đang ở: ${room.roommates}'),
+                            Text('Mong muốn: ${room.preferences}'),
+                            Text('Chia chi phí: ${room.sharingCosts}'),
+                            if (InteractionScope.of(context) != null)
+                              AppButton.icon(
+                                onPressed:
+                                    !store.isAvailable(room) &&
+                                        room.id.split(':').first !=
+                                            InteractionScope.of(context)?.userId
+                                    ? null
+                                    : () => AuthScope.run(context, () {
+                                        final remote = InteractionScope.of(
+                                          context,
+                                        )!;
+                                        final owner =
+                                            room.id.split(':').first ==
+                                            remote.userId;
+                                        Navigator.push(
+                                          context,
+                                          CupertinoPageRoute(
+                                            builder: (_) => owner
+                                                ? RoommateRequestsScreen(
+                                                    store: remote,
+                                                    initialGroup: 'received',
+                                                    roomId: room.id,
+                                                  )
+                                                : RoommateApplyScreen(
+                                                    store: remote,
+                                                    room: room,
+                                                  ),
+                                          ),
+                                        );
+                                      }),
+                                icon: const Icon(AppIcons.peopleOutline),
+                                label: Text(
+                                  room.id.split(':').first ==
+                                          InteractionScope.of(context)?.userId
+                                      ? 'Quản lý yêu cầu ở ghép'
+                                      : 'Gửi yêu cầu ở ghép',
+                                ),
+                              ),
+                          ],
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (room.amenities.isNotEmpty) ...[
+              const SizedBox(height: 14),
+              _DetailSection(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const _SectionTitle(
+                      AppIcons.autoAwesomeOutlined,
+                      'Tiện nghi',
+                    ),
+                    const SizedBox(height: 16),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: room.amenities
+                          .map(
+                            (a) => Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 13,
+                                vertical: 9,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.subtle,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Text(
+                                catalogLabel(context, 'amenities', a),
+                                style: const TextStyle(
+                                  color: AppColors.text,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          )
+                          .toList(),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+            const SizedBox(height: 12),
+            _DetailSection(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const _SectionTitle(
+                    AppIcons.notesRounded,
+                    'Về không gian này',
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    room.description,
+                    style: const TextStyle(color: AppColors.text, height: 1.55),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            _DetailSection(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const _SectionTitle(
+                    AppIcons.mapOutlined,
+                    'Vị trí trên bản đồ',
+                  ),
+                  const SizedBox(height: 16),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(18),
+                    child: SizedBox(
+                      height: 190,
+                      child: FlutterMap(
+                        options: MapOptions(
+                          initialCenter: roomPoint(
+                            room.latitude,
+                            room.longitude,
+                          ),
+                          initialZoom: 15,
+                          interactionOptions: const InteractionOptions(
+                            flags: InteractiveFlag.none,
                           ),
                         ),
-                    ],
-                    const SizedBox(height: 16),
-                  ],
-                  if (room.amenities.isNotEmpty) ...[
-                    const SizedBox(height: 14),
-                    _DetailSection(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const _SectionTitle(
-                            AppIcons.autoAwesomeOutlined,
-                            'Tiện nghi',
-                          ),
-                          const SizedBox(height: 16),
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            children: room.amenities
-                                .map(
-                                  (a) => Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 13,
-                                      vertical: 9,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: AppColors.subtle,
-                                      borderRadius: BorderRadius.circular(12),
-                                    ),
-                                    child: Text(
-                                      catalogLabel(context, 'amenities', a),
-                                      style: const TextStyle(
-                                        color: AppColors.text,
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
+                          ...osmBaseLayers(),
+                          MarkerLayer(
+                            markers: [
+                              Marker(
+                                point: roomPoint(room.latitude, room.longitude),
+                                width: 46,
+                                height: 46,
+                                child: Center(
+                                  child: mapPin(
+                                    selected: true,
+                                    warning: room.environmentCount > 0,
                                   ),
-                                )
-                                .toList(),
+                                ),
+                              ),
+                            ],
                           ),
                         ],
                       ),
                     ),
-                  ],
-                  const SizedBox(height: 12),
-                  _DetailSection(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const _SectionTitle(
-                          AppIcons.notesRounded,
-                          'Về không gian này',
-                        ),
-                        const SizedBox(height: 14),
-                        Text(
-                          room.description,
-                          style: const TextStyle(
-                            color: AppColors.muted,
-                            height: 1.55,
-                          ),
-                        ),
-                      ],
-                    ),
                   ),
-                  const SizedBox(height: 12),
-                  _DetailSection(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const _SectionTitle(
-                          AppIcons.mapOutlined,
-                          'Vị trí trên bản đồ',
-                        ),
-                        const SizedBox(height: 16),
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(18),
-                          child: SizedBox(
-                            height: 190,
-                            child: FlutterMap(
-                              options: MapOptions(
-                                initialCenter: roomPoint(
-                                  room.latitude,
-                                  room.longitude,
-                                ),
-                                initialZoom: 15,
-                                interactionOptions: const InteractionOptions(
-                                  flags: InteractiveFlag.none,
-                                ),
-                              ),
-                              children: [
-                                ...osmBaseLayers(),
-                                MarkerLayer(
-                                  markers: [
-                                    Marker(
-                                      point: roomPoint(
-                                        room.latitude,
-                                        room.longitude,
-                                      ),
-                                      width: 46,
-                                      height: 46,
-                                      child: Center(
-                                        child: mapPin(
-                                          selected: true,
-                                          warning: room.environmentCount > 0,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        AppTextButton.icon(
-                          onPressed: () => Navigator.push(
-                            context,
-                            CupertinoPageRoute(
-                              builder: (_) =>
-                                  RoomMapScreen(store: store, focusRoom: room),
-                            ),
-                          ),
-                          icon: const Icon(AppIcons.mapOutlined),
-                          label: const Text('Xem bản đồ lớn'),
-                        ),
-                        Text(
-                          room.fromNhaTot
-                              ? 'Vị trí do Nhà Tốt cung cấp có thể chỉ gần đúng.'
-                              : 'Vị trí do người đăng cung cấp. Hãy xác nhận trước khi đến xem.',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: AppColors.muted,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  _DetailSection(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const _SectionTitle(
-                          AppIcons.receiptLongOutlined,
-                          'Chi phí mỗi tháng',
-                        ),
-                        const SizedBox(height: 14),
-                        _Cost(
-                          room.fromNhaTot
-                              ? 'Giá trên Nhà Tốt'
-                              : room.isShared
-                              ? 'Tiền ở ghép'
-                              : 'Tiền phòng',
-                          room.price,
-                        ),
-                        _Cost('Điện', room.costs.electricity),
-                        _Cost('Nước', room.costs.water),
-                        _Cost('Internet', room.costs.internet),
-                        _Cost('Gửi xe', room.costs.parking),
-                        _Cost('Phí dịch vụ', room.costs.service),
-                        const SizedBox(height: 8),
-                        const Text(
-                          'Khoản tính theo mức sử dụng chưa có tổng cố định.',
-                          style: TextStyle(
-                            color: AppColors.muted,
-                            fontSize: 12,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  _DetailSection(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const _SectionTitle(
-                          AppIcons.accountBalanceWalletOutlined,
-                          'Tiền cọc',
-                        ),
-                        const SizedBox(height: 14),
-                        _Cost('Đặt cọc một lần', room.costs.deposit),
-                        const SizedBox(height: 8),
-                        const Text(
-                          'Tiền cọc không thuộc chi phí mỗi tháng.',
-                          style: TextStyle(
-                            color: AppColors.muted,
-                            fontSize: 12,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (EnvironmentScope.of(context) case final environment?)
-                    _DetailSection(
-                      child: PublicEnvironmentSection(
-                        store: environment,
-                        room: room,
+                  const SizedBox(height: 8),
+                  AppTextButton.icon(
+                    onPressed: () => Navigator.push(
+                      context,
+                      CupertinoPageRoute(
+                        builder: (_) =>
+                            RoomMapScreen(store: store, focusRoom: room),
                       ),
                     ),
+                    icon: const Icon(AppIcons.mapOutlined),
+                    label: const Text('Xem bản đồ lớn'),
+                  ),
+                  Text(
+                    room.fromNhaTot
+                        ? 'Vị trí do Nhà Tốt cung cấp có thể chỉ gần đúng.'
+                        : 'Vị trí do người đăng cung cấp. Hãy xác nhận trước khi đến xem.',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppColors.muted,
+                    ),
+                  ),
                 ],
               ),
             ),
+            const SizedBox(height: 12),
+            _DetailSection(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const _SectionTitle(
+                    AppIcons.receiptLongOutlined,
+                    'Chi phí mỗi tháng',
+                  ),
+                  const SizedBox(height: 14),
+                  _Cost(
+                    room.fromNhaTot
+                        ? 'Giá trên Nhà Tốt'
+                        : room.isShared
+                        ? 'Tiền ở ghép'
+                        : 'Tiền phòng',
+                    room.price,
+                  ),
+                  _Cost('Điện', room.costs.electricity),
+                  _Cost('Nước', room.costs.water),
+                  _Cost('Internet', room.costs.internet),
+                  _Cost('Gửi xe', room.costs.parking),
+                  _Cost('Phí dịch vụ', room.costs.service),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Khoản tính theo mức sử dụng chưa có tổng cố định.',
+                    style: TextStyle(color: AppColors.muted, fontSize: 12),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            _DetailSection(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const _SectionTitle(
+                    AppIcons.accountBalanceWalletOutlined,
+                    'Tiền cọc',
+                  ),
+                  const SizedBox(height: 14),
+                  _Cost('Đặt cọc một lần', room.costs.deposit),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Tiền cọc không thuộc chi phí mỗi tháng.',
+                    style: TextStyle(color: AppColors.muted, fontSize: 12),
+                  ),
+                ],
+              ),
+            ),
+            if (EnvironmentScope.of(context) case final environment?) ...[
+              const SizedBox(height: 12),
+              _DetailSection(
+                child: PublicEnvironmentSection(store: environment, room: room),
+              ),
+            ],
           ],
         ),
         bottomNavigationBar: !store.isAvailable(room)
@@ -454,7 +454,7 @@ class _RoomCover extends StatelessWidget {
         ? RoomPhoto.photoCount
         : room.photos.length;
     return SizedBox(
-      height: (MediaQuery.sizeOf(context).width * .74).clamp(208.0, 400.0),
+      height: (MediaQuery.sizeOf(context).width * .66).clamp(200.0, 400.0),
       child: Stack(
         fit: StackFit.expand,
         children: [
@@ -569,14 +569,9 @@ class _Info extends StatelessWidget {
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, color: AppColors.muted),
+        Icon(icon, color: AppColors.accentStrong, size: 20),
         const SizedBox(width: 10),
-        Expanded(
-          child: Text(
-            text,
-            style: const TextStyle(color: AppColors.muted, height: 1.4),
-          ),
-        ),
+        Expanded(child: Text(text, style: AppType.body)),
       ],
     ),
   );
@@ -588,13 +583,9 @@ class _DetailSection extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => Container(
-    width: double.infinity,
-    padding: const EdgeInsets.symmetric(vertical: 18),
-    decoration: const BoxDecoration(
-      border: Border(top: BorderSide(color: AppColors.border)),
-    ),
-    child: child,
+  Widget build(BuildContext context) => RoomSurface(
+    compact: true,
+    child: Padding(padding: const EdgeInsets.all(16), child: child),
   );
 }
 

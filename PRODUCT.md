@@ -18,7 +18,7 @@ Preserve the shared backend contracts, authentication, search, map, filters, sav
 
 ## Brand commitments
 
-The app uses custom Flutter and Cupertino controls, Be Vietnam Pro, cool light surfaces, a deep petrol header, teal actions and mint highlights. No Material UI, Material You, wallpaper colors or stock AOSP app screens. Show real listing photos, prices, floor area and distance in one feed. The floating navigation keeps five named destinations. Compact or enlarged text modes keep accessible labels and full-size touch targets.
+The app uses custom Flutter and Cupertino controls, Be Vietnam Pro, a pale mint header and petrol actions. No Material UI, Material You, wallpaper colors or stock AOSP app screens. Each white listing card groups a real photo with a prominent price, title, area and distance. The floating navigation keeps five named destinations. Compact or enlarged text modes keep accessible labels and full-size touch targets.
 
 ## Evidence on hand
 

@@ -88,17 +88,13 @@ class _AuthScreenState extends State<AuthScreen> {
       return PopScope(
         canPop: !store.busy,
         child: AppPage(
-          statusBarBackground: AppColors.masthead,
+          statusBarBackground: AppColors.header,
           appBar: const AppHeader(
-            backgroundColor: AppColors.masthead,
-            foregroundColor: AppColors.surface,
+            backgroundColor: AppColors.header,
+            foregroundColor: AppColors.text,
             title: Row(
               children: [
-                BrandMark(
-                  size: 28,
-                  color: AppColors.brandMark,
-                  checkColor: AppColors.masthead,
-                ),
+                BrandMark(size: 28),
                 SizedBox(width: 7),
                 Flexible(child: Text('Trọ Tốt')),
               ],

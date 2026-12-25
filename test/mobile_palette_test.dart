@@ -13,9 +13,9 @@ double ratio(Color a, Color b) {
 void main() {
   test('mobile text and action labels remain readable on their surfaces', () {
     const pairs = [
-      (AppColors.surface, AppColors.masthead),
-      (AppColors.mastheadMuted, AppColors.masthead),
-      (AppColors.brandMark, AppColors.masthead),
+      (AppColors.text, AppColors.header),
+      (AppColors.muted, AppColors.header),
+      (AppColors.accent, AppColors.header),
       (AppColors.surface, AppColors.accent),
       (AppColors.text, AppColors.selectedSurface),
       (AppColors.accentStrong, AppColors.selectedSurface),
@@ -49,5 +49,11 @@ void main() {
     // White is the brightest possible photograph behind the overlay.
     final overlay = Color.alphaBlend(AppColors.onPhoto, AppColors.surface);
     expect(ratio(AppColors.surface, overlay), greaterThanOrEqualTo(4.5));
+    // The light location label also needs to work over a black photograph.
+    final label = Color.alphaBlend(
+      AppColors.clearSurface,
+      const Color(0xFF000000),
+    );
+    expect(ratio(AppColors.accentStrong, label), greaterThanOrEqualTo(4.5));
   });
 }

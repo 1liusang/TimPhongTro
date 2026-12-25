@@ -4,6 +4,8 @@ import 'package:doan/ui/kit.dart';
 import 'package:doan/ui/screens/home_screen.dart';
 import 'package:doan/ui/screens/room_detail_screen.dart';
 import 'package:doan/ui/widgets/room_card.dart';
+import 'package:doan/ui/widgets/room_photo.dart';
+import 'package:doan/ui/widgets/room_surface.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/phone_viewport.dart';
@@ -51,6 +53,24 @@ void main() {
       ),
     );
     expect(find.text('Phòng trọ · Phường 6'), findsNWidgets(2));
+    final cards = find.byType(RoomSurface);
+    expect(cards, findsNWidgets(2));
+    for (final (card, compact) in [(cards.first, true), (cards.last, false)]) {
+      final bounds = tester.getRect(card);
+      for (final content in [
+        find.byType(RoomPhoto),
+        find.text(room.price),
+        find.text(room.area),
+        find.text(room.title),
+        find.text('Phòng trọ · Phường 6'),
+        find.text(store.distanceLabel(room, compact: compact)),
+      ]) {
+        final item = find.descendant(of: card, matching: content);
+        expect(item, findsOneWidget);
+        final rect = tester.getRect(item);
+        expect(rect.intersect(bounds), rect, reason: 'Outside card: $item');
+      }
+    }
     expect(find.text('PHÒNG TRỌ · PHƯỜNG 6'), findsNothing);
     expect(find.text('NHÀ TỐT'), findsNothing);
     expect(find.text('Nhà Tốt'), findsNothing);
