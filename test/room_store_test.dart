@@ -1,0 +1,169 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:doan/state/room_store.dart';
+import 'package:doan/data/mock_rooms.dart';
+import 'package:doan/models/room.dart';
+import 'package:doan/models/search_place.dart';
+import 'package:latlong2/latlong.dart';
+
+void main() {
+  test('search combines with type and amenity filters', () {
+    final store = RoomStore();
+    store.setQuery('Đà Lạt');
+    store.applyFilters(
+      type: 'Phòng trọ',
+      maxPrice: 3,
+      maxDistance: null,
+      amenities: {'Gác'},
+    );
+    expect(store.rooms.map((room) => room.id), ['p1', 'p4', 'p8']);
+  });
+
+  test('distance filter uses coordinates relative to default origin', () {
+    final store = RoomStore();
+    store.applyFilters(
+      type: 'Tất cả',
+      maxPrice: null,
+      maxDistance: 1,
+      amenities: {},
+    );
+    expect(store.rooms.map((room) => room.id), [
+      'p1',
+      'p2',
+      'p3',
+      'p4',
+      'p5',
+      'p9',
+    ]);
+  });
+
+  test(
+    'changing origin updates radius and sorting and retains other filters',
+    () {
+      final store = RoomStore();
+      final target = mockRooms.firstWhere((room) => room.id == 'p5');
+      store.query = 'Đà Lạt';
+      store.mapArea = const MapSearchArea(
+        south: 10,
+        west: 106,
+        north: 11,
+        east: 107,
+      );
+      store.setSearchPlace(
+        SearchPlace(
+          'Trường mới',
+          'Đà Lạt',
+          LatLng(target.latitude, target.longitude),
+        ),
+        1.25,
+      );
+      expect(store.query, 'Đà Lạt');
+      expect(store.mapArea, isNull);
+      expect(store.maxDistanceKm, 1.25);
+      expect(store.rooms.map((room) => room.id), contains('p5'));
+      expect(store.rooms.map((room) => room.id), isNot(contains('p7')));
+      expect(store.distanceKm(target), closeTo(0, 0.001));
+      expect(
+        store.distanceLabel(target),
+        contains('đường thẳng tới Trường mới'),
+      );
+      store.setSort(RoomSort.nearest);
+      final distances = store.rooms.map(store.distanceKm).toList();
+      expect(distances, orderedEquals([...distances]..sort()));
+      store.clearFilters();
+      expect(store.searchPlace.name, 'Trường mới');
+      expect(store.recentPlaces.single.name, 'Trường mới');
+    },
+  );
+
+  test(
+    'advanced filters combine area, availability, slots and legacy amenities',
+    () {
+      Room room(String id, String area, String date, int slots) => Room(
+        id: id,
+        title: id,
+        price: '2 triệu/người/tháng',
+        address: '',
+        distance: '1 km',
+        area: area,
+        imageColor: 0,
+        type: 'Ở ghép',
+        description: '',
+        amenities: const ['WC riêng', 'Cho nuôi thú cưng'],
+        latitude: 0,
+        longitude: 0,
+        isShared: true,
+        availableDate: date,
+        availableSlots: slots,
+      );
+      final store = RoomStore(
+        initialRooms: [
+          room('phù hợp', '20 m²', '2026-12-31', 2),
+          room('nhỏ', '19,5 m²', '2026-12-31', 2),
+          room('muộn', '20 m²', '2027-01-02', 2),
+          room('thiếu chỗ', '20 m²', '2026-12-31', 1),
+          room('chưa rõ', '20 m²', '', 2),
+        ],
+      );
+      store.applyFilters(
+        type: 'Ở ghép',
+        maxPrice: null,
+        maxDistance: null,
+        amenities: {'Nhà vệ sinh riêng', 'Cho nuôi thú cưng'},
+        minimumArea: 20,
+        latestMoveIn: DateTime(2026, 12, 31),
+        minimumSlots: 2,
+      );
+      expect(store.rooms.map((room) => room.id), ['phù hợp']);
+      store.clearFilters();
+      expect(store.rooms.length, 5);
+    },
+  );
+
+  test('clearing filters restores results while keeping the query', () {
+    final store = RoomStore();
+    store.setQuery('Đà Lạt');
+    store.applyFilters(
+      type: 'Ở ghép',
+      maxPrice: .5,
+      maxDistance: null,
+      amenities: {},
+    );
+    expect(store.rooms, isEmpty);
+    store.clearFilters();
+    expect(store.query, 'Đà Lạt');
+    expect(store.rooms.length, mockRooms.length);
+  });
+
+  test('map area applies to the same room results and clears on reset', () {
+    final store = RoomStore();
+    store.setMapArea(
+      const MapSearchArea(
+        south: 11.945,
+        west: 108.4335,
+        north: 11.947,
+        east: 108.4375,
+      ),
+    );
+    expect(store.rooms.map((room) => room.id), ['p2', 'p3']);
+    store.selectFilter('Ở ghép');
+    expect(store.rooms.map((room) => room.id), ['p3']);
+    store.clearFilters();
+    expect(store.rooms.length, mockRooms.length);
+  });
+
+  test('Da Lat test area contains every sample pin', () {
+    final store = RoomStore();
+    store.setMapArea(
+      const MapSearchArea(
+        south: 11.925,
+        west: 108.420,
+        north: 11.955,
+        east: 108.455,
+      ),
+    );
+    expect(
+      store.rooms.map((room) => room.id),
+      mockRooms.map((room) => room.id),
+    );
+  });
+}

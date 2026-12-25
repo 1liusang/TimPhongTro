@@ -1,0 +1,90 @@
+import '../kit.dart';
+
+import '../../models/room.dart';
+import '../widgets/room_photo.dart';
+import '../widgets/glass_panel.dart';
+import '../design_system.dart';
+
+class RoomPhotoGalleryScreen extends StatefulWidget {
+  const RoomPhotoGalleryScreen({super.key, required this.room});
+
+  final Room room;
+
+  @override
+  State<RoomPhotoGalleryScreen> createState() => _RoomPhotoGalleryScreenState();
+}
+
+class _RoomPhotoGalleryScreenState extends State<RoomPhotoGalleryScreen> {
+  int _currentIndex = 0;
+  int get count => widget.room.photos.isEmpty
+      ? RoomPhoto.photoCount
+      : widget.room.photos.length;
+
+  @override
+  Widget build(BuildContext context) => AppPage(
+    backgroundColor: AppPalette.black,
+    body: SafeArea(
+      child: Stack(
+        children: [
+          PageView.builder(
+            itemCount: count,
+            onPageChanged: (index) => setState(() => _currentIndex = index),
+            itemBuilder: (context, index) => Center(
+              child: AspectRatio(
+                aspectRatio: 1,
+                child: RoomPhoto(
+                  roomId: widget.room.id,
+                  photos: widget.room.photos,
+                  photoIndex: index,
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            top: 12,
+            left: 12,
+            right: 20,
+            child: GlassPanel(
+              tint: AppColors.text,
+              opacity: .78,
+              shadows: const [],
+              padding: const EdgeInsets.all(8),
+              child: Row(
+                children: [
+                  AppIconButton.filled(
+                    tooltip: 'Đóng ảnh',
+                    onPressed: () => Navigator.pop(context),
+                    style: AppIconButton.styleFrom(
+                      backgroundColor: AppPalette.white24,
+                      foregroundColor: AppPalette.white,
+                    ),
+                    icon: const Icon(AppIcons.closeRounded),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      widget.room.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: AppPalette.white,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    '${_currentIndex + 1}/$count',
+                    style: const TextStyle(
+                      color: AppPalette.white,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
