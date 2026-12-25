@@ -1,0 +1,15 @@
+FROM python:3.11-alpine
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    TROTOT_DB=/data/trotot.sqlite3 \
+    TZ=UTC
+
+WORKDIR /app
+RUN addgroup -g 1000 trotot && adduser -D -u 1000 -G trotot trotot \
+    && mkdir -p /etc/trotot-cron /data && chown trotot:trotot /data \
+    && printf '%s\n' '* * * * * /usr/bin/timeout 7200 /usr/local/bin/python /app/chotot_cron.py' > /etc/trotot-cron/trotot
+COPY *.py ./
+
+# BusyBox switches to the user named by the crontab before executing the task.
+CMD ["crond", "-f", "-l", "9", "-L", "/dev/stderr", "-c", "/etc/trotot-cron"]

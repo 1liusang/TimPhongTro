@@ -9,8 +9,10 @@ if errorlevel 1 (
 )
 
 echo Dang khoi dong may chu Tro Tot...
-docker compose up -d --build --quiet-build --wait --wait-timeout 60 || goto :failed
+docker compose up -d --build --quiet-build --wait --wait-timeout 180 || goto :failed
 echo Tro Tot dang chay tai http://127.0.0.1:8765/health
+for /f "delims=" %%p in ('docker compose port dashboard 8080') do echo Dashboard: http://%%p
+echo Tu dong nhap tin Cho Tot sau moi 5 gio. Xem ket qua bang docker compose logs --tail 20 cron
 
 set "ADB=adb.exe"
 if exist "%LOCALAPPDATA%\Android\Sdk\platform-tools\adb.exe" set "ADB=%LOCALAPPDATA%\Android\Sdk\platform-tools\adb.exe"
@@ -26,6 +28,6 @@ echo May chu da san sang. Mo mot may ao Android roi chay lai tep nay de ket noi.
 exit /b 0
 
 :failed
-echo Khong khoi dong duoc may chu. Kiem tra Docker Desktop va cong 8765.
+echo Khong khoi dong duoc may chu. Kiem tra Docker Desktop, cong 8765 va cong dashboard.
 pause
 exit /b 1

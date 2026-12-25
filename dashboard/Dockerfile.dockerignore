@@ -1,0 +1,9 @@
+*
+!dashboard/
+!dashboard/server.py
+!dashboard/index.html
+!dashboard/dashboard.css
+!dashboard/dashboard.js
+!assets/
+!assets/fonts/
+!assets/fonts/**

@@ -4,10 +4,31 @@ import json
 import math
 import re
 import unicodedata
+from datetime import datetime, timezone
 
 
 OWNER = 'nhatot'
 NAME = 'Nhà Tốt'
+
+
+def listing_time_ms(ad):
+    """Chợ Tốt uses Unix milliseconds. Also accept exported Unix seconds."""
+    value = ad.get('list_time') if isinstance(ad, dict) else None
+    if isinstance(value, str) and value.isascii() and value.isdigit() and len(value) in (10, 13):
+        value = int(value)
+    if type(value) is not int:
+        return None
+    if 10**9 <= value < 10**10:
+        return value * 1000
+    if 10**12 <= value < 10**13:
+        return value
+    return None
+
+
+def utc_time(ms):
+    return datetime.fromtimestamp(ms / 1000, timezone.utc).isoformat(timespec='milliseconds')
+
+
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS listing_keys (
     fingerprint TEXT NOT NULL, owner_id TEXT NOT NULL, listing_id TEXT NOT NULL,
@@ -52,6 +73,15 @@ def room_keys(item):
     return keys
 
 
+def identity_keys(item):
+    """Source IDs are stable even when a listing gets a new title or price."""
+    source = item.get('source', {})
+    result = {key('id', str(item['id']))}
+    if source.get('adId'):
+        result.add(key('ad', source['adId']))
+    return result
+
+
 def index_keys(db, owner, listing_id, keys):
     db.executemany('INSERT INTO listing_keys VALUES (?,?,?) ON CONFLICT(fingerprint,owner_id,listing_id) DO NOTHING',
                    [(k, owner, listing_id) for k in keys])
@@ -67,7 +97,11 @@ def install(db):
                 if sql.strip():
                     db.execute(sql)
             for row in db.execute('SELECT user_id,id,payload FROM listings'):
-                index_keys(db, row['user_id'], row['id'], room_keys(json.loads(row['payload'])))
+                item = json.loads(row['payload'])
+                keys = room_keys(item)
+                if row['user_id'] == OWNER:
+                    keys.update(identity_keys(item))
+                index_keys(db, row['user_id'], row['id'], keys)
         db.commit()
 
 
@@ -84,7 +118,8 @@ def match(db, keys, *, owner=None):
         args.extend((owner, OWNER))
     # Always prefer a known source ID, even if a repost has since copied
     # a different room's title, price or photo.
-    return db.execute(query + " ORDER BY (k.fingerprint LIKE 'id:%') DESC, k.fingerprint LIMIT 1", args).fetchone()
+    return db.execute(query + """ ORDER BY (k.fingerprint LIKE 'id:%') DESC,
+                       (k.fingerprint LIKE 'ad:%') DESC, k.fingerprint LIMIT 1""", args).fetchone()
 
 
 def source_id(value):
@@ -142,11 +177,15 @@ def prepare(ad):
     slug = normalize(district + ' ' + region).replace(' ', '-')
     source = {'name': NAME, 'id': listing_id,
               'url': f'https://www.nhatot.com/thue-phong-tro-{slug}/{listing_id}.htm'}
+    if ad.get('ad_id') is not None:
+        source['adId'] = source_id(ad['ad_id'])
+    if (published := listing_time_ms(ad)) is not None:
+        source['listedAt'] = utc_time(published)
     item = {'id': listing_id, 'status': 'pending', 'fields': fields, 'source': source,
             'latitude': lat, 'longitude': lon, 'shared': False, 'publicPhone': False,
             'photos': [], 'amenities': []}
     keys = room_keys(item)
-    keys.add(key('id', listing_id))
+    keys.update(identity_keys(item))
     # Reposted ads may change titles, prices and images. The advertiser's ID
     # is included only in this digest, never in the listing or the API response.
     seller = ad.get('account_id')
@@ -182,8 +221,10 @@ class Imports:
         if duplicate:
             # Keep aliases for reposts, even when the new price/title no longer
             # matches on the next run. Never change a prior moderation decision.
-            if not preview and duplicate['owner_id'] == OWNER and not duplicate['fingerprint'].startswith('id:'):
-                index_keys(db, OWNER, duplicate['listing_id'], {key('id', item['id'])})
+            if not preview and duplicate['owner_id'] == OWNER:
+                for fingerprint in identity_keys(item):
+                    if not match(db, {fingerprint}):
+                        index_keys(db, OWNER, duplicate['listing_id'], {fingerprint})
             return {'created': False, 'duplicate': True, 'id': duplicate['listing_id'],
                     'status': duplicate['status'], 'duplicateBy': duplicate['fingerprint'].split(':')[0]}
         self.api.catalog.validate_listing(db, item, None)

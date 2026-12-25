@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f0f2ea">
+<title>Trọ Tốt · Theo dõi nhập tin</title>
+<link rel="stylesheet" href="/dashboard.css">
+<script src="/dashboard.js" defer></script>
+</head>
+<body>
+<header><div class="wrap bar">
+<div class="brand"><svg width="31" height="31" viewBox="0 0 32 32" aria-hidden="true"><path d="M3 13 16 2l13 11v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" fill="#d14630"/><path d="m10 18 4 4 8-9" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Trọ Tốt</div>
+<div class="services" aria-live="polite"><span id="api">Máy chủ</span><span id="cron">Cron</span></div>
+</div></header>
+<main class="wrap">
+<div class="title">
+<div><h1>Nhập tin Chợ Tốt</h1><p id="scope">Đang kết nối với máy chủ…</p></div>
+<button id="refresh" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/></svg>Làm mới</button>
+</div>
+<div id="offline" role="alert" hidden>Không tải được số liệu. Kiểm tra kết nối rồi chọn Làm mới.</div>
+<div id="contents" hidden>
+<div class="overview">
+<section class="panel report">
+<div class="heading"><h2>Lượt nhập gần nhất</h2><span id="outcome"></span></div>
+<p id="window"></p>
+<div id="activity">
+<div class="numbers">
+<div><span>Đã đọc</span><strong id="read"></strong></div>
+<div><span>Đã thêm</span><strong id="created"></strong></div>
+<div><span>Bỏ qua do trùng</span><strong id="duplicate"></strong></div>
+<div><span>Loại vì lý do khác</span><strong id="skipped"></strong></div>
+</div>
+<div id="message"></div>
+</div>
+<div class="next"><div><span>Lần chạy tiếp theo</span><strong id="next"></strong></div>
+<div><span>Chu kỳ lấy tin</span><strong>5 giờ</strong></div></div>
+</section>
+<section class="panel stock">
+<h2>Tin trong hệ thống</h2>
+<dl><div><dt>Tổng số tin</dt><dd id="total"></dd></div>
+<div><dt>Đang công khai</dt><dd id="public"></dd></div>
+<div><dt>Chờ duyệt</dt><dd id="pending"></dd></div>
+<div><dt>Nhập từ Chợ Tốt</dt><dd id="imported"></dd></div>
+<div><dt>Mã nhận diện trùng trong kho</dt><dd id="collisions"></dd></div></dl>
+</section>
+</div>
+<div class="lower">
+<section class="panel history">
+<div class="heading"><h2>Lịch sử nhập tin</h2><label><span class="sr-only">Lọc trạng thái</span><select id="filter">
+<option value="">Tất cả trạng thái</option><option value="ok">Hoàn tất</option>
+<option value="partial">Nhập một phần</option><option value="failed">Gặp lỗi</option>
+<option value="running">Đang chạy</option><option value="interrupted">Gián đoạn</option>
+</select></label></div>
+<div class="table-wrap"><table><thead><tr><th>Thời điểm</th><th>Đã đọc</th><th>Đã thêm</th><th>Trùng</th><th>Kết quả</th></tr></thead><tbody id="history"></tbody></table></div>
+<p id="empty" hidden></p>
+<div class="pages" id="pages" hidden><button id="prev" type="button">Trước</button><span id="position"></span><button id="after" type="button">Sau</button></div>
+</section>
+<section class="panel regions"><h2>Tin theo khu vực</h2><p>Chỉ tính tin nhập từ Chợ Tốt</p><div id="regions"></div></section>
+</div>
+</div>
+<footer><span id="stamp" aria-live="polite"></span><span>Giờ Việt Nam (UTC+7)</span></footer>
+</main>
+</body>
+</html>

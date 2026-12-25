@@ -1,4 +1,4 @@
-"""Nhập tin phòng trọ Nhà Tốt bằng API công khai, không sử dụng cookie trình duyệt."""
+"""Nhập phòng trọ Chợ Tốt / Nhà Tốt bằng Python và thư viện chuẩn."""
 import argparse
 import base64
 import json
@@ -11,7 +11,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
-from nhatot import prepare
+from nhatot import listing_time_ms, prepare, utc_time
 from server import ApiError, Database, DEFAULT_DB
 
 
@@ -19,9 +19,9 @@ SOURCE = 'https://gateway.chotot.com/v1/public/ad-listing'
 AGENT = 'TroTot/1.0 (student rental listings)'
 MAX_JSON = 8 * 1024 * 1024
 MAX_IMAGE = 250 * 1024
-AD_FIELDS = ('category', 'type', 'status', 'state', 'is_price_not_valid', 'list_id',
+AD_FIELDS = ('category', 'type', 'status', 'state', 'is_price_not_valid', 'list_id', 'ad_id',
              'street_name', 'ward_name', 'area_name', 'region_name', 'subject', 'size',
-             'price', 'latitude', 'longitude', 'deposit', 'account_id')
+             'price', 'latitude', 'longitude', 'deposit', 'account_id', 'list_time')
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -50,12 +50,21 @@ def fetch_ads(dalat, offset, limit):
     if offset or dalat:
         params['o'] = offset
     req = Request(SOURCE + '?' + urlencode(params), headers={'User-Agent': AGENT, 'Accept': 'application/json'})
-    try:
-        data = json.loads(read_url(req, MAX_JSON, ('application/json',)))
-    except HTTPError as exc:
-        if exc.code == 429 or (exc.code == 500 and b'status: 429' in exc.read(1024)):
-            raise ValueError('Nhà Tốt đang giới hạn lượt truy cập. Hãy thử lại sau hoặc dùng --input.') from exc
-        raise
+    for attempt in range(3):
+        try:
+            data = json.loads(read_url(req, MAX_JSON, ('application/json',)))
+            break
+        except HTTPError as exc:
+            if exc.code == 429 or (exc.code == 500 and b'status: 429' in exc.read(1024)):
+                raise ValueError('Chợ Tốt đang giới hạn lượt truy cập. Hãy thử lại sau hoặc dùng --input.') from exc
+            if exc.code not in (500, 502, 503, 504) or attempt == 2:
+                raise
+        except (URLError, TimeoutError):
+            if attempt == 2:
+                raise
+        delay = 5 * (attempt + 1)
+        print(f'Nguồn tạm thời không phản hồi. Thử lại từ dòng {offset + 1} sau {delay} giây.')
+        time.sleep(delay)
     if not isinstance(data, dict) or not isinstance(data.get('ads'), list):
         raise ValueError('Nguồn không trả về danh sách ads.')
     return data['ads'], data.get('total')
@@ -122,13 +131,13 @@ def saved_ads(path):
     return ads
 
 
-def local_submit(path):
+def local_submit(path, actor='local:import_nhatot'):
     api = Database(path)
 
     def submit(payload):
         with api.connect() as db:
             db.execute('BEGIN IMMEDIATE')
-            return api.imports.submit(db, payload, 'local:import_nhatot')
+            return api.imports.submit(db, payload, actor)
     return submit
 
 
@@ -180,14 +189,29 @@ def source_rows(args):
             time.sleep(1)
 
 
-def run(args, submit):
-    counts = {'read': 0, 'created': 0, 'preview': 0, 'duplicate': 0, 'skipped': 0, 'failed': 0}
+def run(args, submit, *, end_ms=None):
+    counts = {'read': 0, 'created': 0, 'preview': 0, 'duplicate': 0, 'skipped': 0,
+              'outsideWindow': 0, 'invalidTime': 0, 'failed': 0}
+    hours = getattr(args, 'hours', None)
+    if hours is not None:
+        if end_ms is None:
+            end_ms = time.time_ns() // 1_000_000
+        start_ms = end_ms - hours * 3_600_000
+        print(f'Khoảng đăng tin UTC: ({utc_time(start_ms)}, {utc_time(end_ms)}]')
     seen = set()
     try:
         for ad in source_rows(args):
             counts['read'] += 1
             label = f"Dòng {counts['read']}"
             try:
+                if hours is not None:
+                    listed = listing_time_ms(ad)
+                    if listed is None:
+                        counts['invalidTime'] += 1
+                        continue
+                    if not start_ms < listed <= end_ms:
+                        counts['outsideWindow'] += 1
+                        continue
                 item, keys = prepare(ad)
                 label = item['id']
                 if args.dalat and ad.get('area_v2') != 905701:
@@ -198,7 +222,7 @@ def run(args, submit):
                     continue
                 payload = {'ad': {k: ad[k] for k in AD_FIELDS if k in ad}, 'dryRun': True}
                 result = submit(payload)
-                if not args.dry_run and result.get('duplicateBy') != 'id':
+                if not args.dry_run and (result.get('duplicateBy') != 'id' or ad.get('ad_id') is not None):
                     # A repost can be remembered as an alias without fetching the cover again.
                     if not result['duplicate']:
                         payload['photo'] = fetch_photo(ad)
@@ -226,6 +250,7 @@ def run(args, submit):
                 print(f'{label}: lỗi kết nối ({type(exc).__name__}).')
     except (HTTPError, URLError, OSError, ValueError) as exc:
         counts['failed'] += 1
+        counts['error'] = f'HTTP {exc.code}' if isinstance(exc, HTTPError) else type(exc).__name__
         print(f'Dừng nhập: {exc}', file=sys.stderr)
     print('Tổng: ' + json.dumps(counts, ensure_ascii=False))
     return counts
@@ -237,14 +262,19 @@ def main(argv=None):
     target.add_argument('--db', default=DEFAULT_DB, help='SQLite của server hiện tại.')
     target.add_argument('--api', help='API Trọ Tốt, dùng TROTOT_ADMIN_TOKEN.')
     parser.add_argument('--dalat', action='store_true', help='Chỉ lấy phòng ở Đà Lạt.')
+    parser.add_argument('--hours', type=int, help='Chỉ nhận tin trong số giờ gần nhất. Mặc định 5 giờ khi tải từ Chợ Tốt.')
     parser.add_argument('--input', type=Path, help='Tệp JSON hoặc HTML đã lưu có dữ liệu tin đăng.')
     parser.add_argument('--limit', type=int, default=20, help='Số bản ghi nguồn tối đa, từ 1 đến 200.')
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--dry-run', action='store_true', help='Xem trước, không tải ảnh hay tạo tin.')
     mode.add_argument('--publish', action='store_true', help='Duyệt ngay các tin mới bằng quyền quản trị.')
     args = parser.parse_args(argv)
+    if args.hours is None and args.input is None:
+        args.hours = 5
     if not 1 <= args.limit <= 200:
         parser.error('--limit cần từ 1 đến 200.')
+    if args.hours is not None and not 1 <= args.hours <= 168:
+        parser.error('--hours cần từ 1 đến 168.')
     try:
         submit = api_submit(args.api) if args.api else local_submit(args.db)
     except ValueError as exc:

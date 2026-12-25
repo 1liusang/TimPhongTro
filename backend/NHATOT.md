@@ -1,4 +1,21 @@
-# Đăng tin và nhập phòng Nhà Tốt
+# Đăng tin và nhập phòng Chợ Tốt / Nhà Tốt
+
+## Lịch nhập tự động
+
+Chạy `docker compose up -d --build --wait` từ thư mục gốc để bật API, dashboard và cron. Container cron dùng BusyBox để gọi [chotot_cron.py](chotot_cron.py) mỗi phút. Python chỉ tải dữ liệu khi đã đủ **18.000 giây** kể từ mốc lượt trước. Lượt đầu bắt đầu ở phút kế tiếp sau khi khởi động với volume mới. Mốc được lưu trong SQLite nên khởi động lại giữa kỳ không làm chạy thêm lượt. Nếu máy tắt quá lâu, cron chỉ xét 5 giờ gần nhất khi máy bật lại.
+
+Mỗi lượt dùng một mốc kết thúc cố định T theo UTC và điều kiện `T − 5 giờ < list_time ≤ T` cho tất cả các trang. Tin đúng mốc T thuộc lượt vừa kết thúc. Thời gian đăng lấy từ `list_time` dạng Unix giây hoặc mili giây. Công cụ bỏ qua tin cũ, tin tương lai và tin thiếu thời gian hợp lệ trước khi tải ảnh. Tin đã lưu từ trước được giữ lại.
+
+[Dashboard](http://localhost:8080) hiển thị giờ Việt Nam, cập nhật sau 30 giây khi mở trang. Bảng lịch sử hiển thị tối đa 100 lượt gần nhất. Dùng `docker compose logs --tail 50 cron` để kiểm tra lỗi. Dashboard và API dùng cổng riêng, chỉ mở trên máy cục bộ. Cấu hình tùy chọn trong tệp `.env` tại thư mục gốc, sau đó chạy lại Compose.
+
+| Biến | Mặc định | Ý nghĩa |
+| --- | --- | --- |
+| `CHOTOT_AREA` | `all` | Toàn quốc. Đặt `dalat` để chỉ nhập phòng ở Đà Lạt. |
+| `CHOTOT_LIMIT` | `200` | Số bản ghi nguồn tối đa mỗi lượt, từ 1 đến 200, bao gồm tin bị loại. |
+| `CHOTOT_PUBLISH` | `true` | Tự duyệt tin mới. Đặt `false` để đưa tin mới vào hàng chờ duyệt. |
+| `DASHBOARD_PORT` | `8080` | Cổng dashboard trên máy chủ. |
+
+Lịch tự động dùng cùng mã Python và khóa chống trùng với nhập thủ công. Có thể chạy trực tiếp `python backend/import_nhatot.py --hours 5 --dry-run` trên Windows, Linux và macOS với Python 3.11 trở lên. Khi chạy ngoài Docker, công cụ dùng cơ sở dữ liệu trên máy và không tự bật cron.
 
 ## Chạy trên Windows
 
@@ -26,7 +43,7 @@ docker compose up -d --build --wait
 docker compose run --rm nhatot
 ```
 
-Lệnh thứ hai mặc định là `--dalat --dry-run`. Khi bạn truyền tham số, Docker Compose thay **toàn bộ** các tham số mặc định. Chọn lệnh phù hợp bên dưới.
+Lệnh thứ hai mặc định là `--dalat --dry-run --hours 5`. Khi truyền tham số, Docker Compose thay toàn bộ các tham số mặc định. Chọn lệnh phù hợp bên dưới.
 
 | Việc cần làm | Lệnh |
 | --- | --- |
@@ -42,20 +59,21 @@ Lệnh thứ hai mặc định là `--dalat --dry-run`. Khi bạn truyền tham 
 docker compose run --rm -v "${PWD}/rooms.json:/input.json:ro" nhatot --input /input.json --dry-run
 ```
 
-Service `nhatot` thuộc profile `tools`. `docker compose up` mặc định chỉ chạy backend. Khi gọi đích danh `nhatot`, Compose tự kích hoạt service này. Cờ `--rm` dọn container công cụ sau mỗi lần chạy và giữ nguyên dữ liệu. Dùng `docker compose stop` để dừng máy chủ. Tránh `docker compose down -v` vì lệnh đó xóa cả volume.
+Service `nhatot` thuộc profile `tools`. Khi gọi đích danh `nhatot`, Compose tự kích hoạt công cụ thủ công. Cờ `--rm` dọn container công cụ sau mỗi lần chạy và giữ nguyên dữ liệu. Dùng `docker compose stop` để dừng máy chủ. Tránh `docker compose down -v` vì lệnh đó xóa cả volume.
 
 Nếu chạy Python trực tiếp trên Windows, dùng `python backend/import_nhatot.py --dalat`. Chế độ này ghi vào `backend/trotot.sqlite3`, khác với volume Docker. Dùng `--db` để chọn tệp hoặc `--api` để gửi qua HTTP.
 
 | Tùy chọn | Tác dụng |
 | --- | --- |
 | `--dalat` | Chỉ lấy thành phố Đà Lạt. Bỏ tùy chọn này để lấy toàn quốc. |
+| `--hours 5` | Mặc định 5 giờ với nguồn trực tuyến. Thêm tùy chọn này khi muốn lọc cả tệp đã lưu. |
 | `--limit 20` | Số bản ghi nguồn tối đa, kể cả bản trùng. Mặc định 20, cho phép 1–200. |
 | `--dry-run` | Kiểm tra dữ liệu và trùng mã hoặc nội dung. Chưa tải ảnh, chưa tạo tin. |
 | `--publish` | Duyệt và công khai ngay **tin mới**. Chỉ dùng khi đã kiểm tra quyền sử dụng dữ liệu và hình ảnh. |
 | `--input` | Đọc JSON dạng `{"ads":[...]}` hoặc mảng tin, hoặc HTML đã lưu chứa `script type="application/json"` có bản ghi phòng. Vẫn cần mạng để tải ảnh mới. |
 | `--api` | Gửi từng tin qua HTTP, lấy Bearer token quản trị từ biến môi trường `TROTOT_ADMIN_TOKEN`. Chỉ cho phép HTTP cục bộ hoặc HTTPS. |
 
-Mặc định tin mới chờ duyệt trong **Cá nhân → Quản trị → Duyệt tin đăng**. Nếu đã gửi duyệt rồi, chạy lại với `--publish` vẫn giữ quyết định cũ. Hãy duyệt những tin đó trong app. Công cụ không tự cập nhật giá, không xóa tin vắng mặt trong một lần tải và không tạo lịch chạy nền.
+Nhập thủ công mặc định đưa tin mới vào **Cá nhân → Quản trị → Duyệt tin đăng**. Nếu đã gửi duyệt rồi, chạy lại với `--publish` vẫn giữ quyết định cũ. Công cụ không tự cập nhật giá hay xóa tin vắng mặt trong một lần tải.
 
 Công cụ dùng danh mục [Nhà Tốt cho thuê phòng trọ](https://www.nhatot.com/thue-phong-tro) qua dữ liệu công khai `gateway.chotot.com/v1/public/ad-listing`, lọc `cg=1050` và `st=u`. Chế độ Đà Lạt dùng `region_v2=9057` và `area_v2=905701`. Dữ liệu có thể thay đổi giữa các lần gọi. Nếu nguồn trả lỗi 403, 429 hoặc 5xx, công cụ báo lỗi và giữ những tin đã ghi thành công. Chờ nguồn phục hồi rồi chạy lại hoặc dùng tệp đã lưu. Các số đếm `read`, `created`, `preview`, `duplicate`, `skipped` và `failed` lần lượt cho biết số dòng đọc, tin mới, tin dự kiến nhập, tin trùng, dòng không đủ dữ liệu và số lỗi.
 
@@ -98,7 +116,7 @@ python backend/import_nhatot.py --api http://127.0.0.1:8765 --dalat
 
 ## Cách nhận diện tin trùng
 
-- Mã `list_id` của Nhà Tốt được lưu cùng nguồn. Tin đăng lại trùng thông tin được ghi nhận thêm mã mới để lần sau vẫn nhận ra.
+- Mã `list_id` và `ad_id` (nếu có) cùng tham gia nhận diện. Khi khớp một phòng đã nhập, công cụ lưu thêm mã nguồn mới để nhận ra lần đăng tiếp theo.
 - Máy chủ so sánh tiêu đề và địa chỉ đã chuẩn hóa, giá, diện tích và loại thuê. Với địa chỉ bắt đầu bằng số nhà, máy chủ cũng so sánh địa chỉ, giá và diện tích khi tên tin thay đổi.
 - Ảnh bìa giống hệt và cùng diện tích là một dấu hiệu khác. Với tin có mã người đăng và đường phố, máy chủ đối chiếu thêm mã người đăng, địa chỉ, tọa độ làm tròn và diện tích để phát hiện đổi giá. Bản ghi công khai không chứa mã người đăng gốc.
 - SQLite khóa giao dịch ghi từ lúc kiểm tra đến khi lưu. Chỉ mục duy nhất ngăn hai bản nhập trùng. Tin của người dùng đã gửi duyệt trước khi cập nhật server cũng được đưa vào chỉ mục. Bản nháp không giữ chỗ trong chỉ mục.

@@ -8,7 +8,7 @@ Xem [API đăng tin và công cụ nhập phòng Nhà Tốt](NHATOT.md) để d�
 ## Chạy với Docker Desktop
 
 Trên Windows, mở một máy ảo Android rồi nhấp đúp **Chay-may-chu.cmd** ở thư mục gốc của dự án.
-Tệp này mở Docker Desktop nếu cần, dựng image, chờ API sẵn sàng rồi kết nối máy ảo qua ADB.
+Tệp này mở Docker Desktop nếu cần, khởi động API, dashboard và cron rồi kết nối máy ảo qua ADB.
 Để chạy máy chủ riêng, bạn có thể mở cùng tệp khi chưa bật máy ảo. Chạy lại tệp khi máy ảo đã bật.
 Nhấp đúp **Dung-may-chu.cmd** để dừng máy chủ và giữ dữ liệu.
 
@@ -21,7 +21,8 @@ Invoke-RestMethod http://127.0.0.1:8765/health
 ```
 
 Trạng thái `healthy` và `ok = True` cho biết API đã sẵn sàng.
-Dùng `docker compose run --rm nhatot` để xem trước các tin Đà Lạt. Service này thuộc profile `tools` và chỉ chạy khi gọi riêng. Nó dùng chung image và SQLite với backend. Xem [các lệnh nhập và duyệt](NHATOT.md).
+Mở [dashboard](http://localhost:8080) để xem tình trạng API, cron và kết quả từng đợt nhập. Dashboard chỉ đọc dữ liệu tổng hợp. Ứng dụng Flutter chạy trên điện thoại hoặc máy ảo.
+Cron lấy tin Chợ Tốt mỗi 5 giờ. Mỗi lượt chỉ xét tin đăng trong 5 giờ gần nhất. Lệnh `docker compose run --rm nhatot` xem trước tin Đà Lạt theo cùng khoảng thời gian, độc lập với lịch cron. Xem [cấu hình và cách nhập](NHATOT.md).
 Dùng `docker compose logs --tail 50 backend` để xem nhật ký và `docker compose stop` để dừng.
 Nếu cổng 8765 đang được máy chủ Python chạy trực tiếp sử dụng, hãy dừng máy chủ đó bằng Ctrl+C trước.
 
