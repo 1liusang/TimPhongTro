@@ -21,7 +21,7 @@ Invoke-RestMethod http://127.0.0.1:8765/health
 ```
 
 Trạng thái `healthy` và `ok = True` cho biết API đã sẵn sàng.
-Mở [dashboard](http://localhost:8080) để xem tình trạng API, cron và kết quả từng đợt nhập. Dashboard chỉ đọc dữ liệu tổng hợp. Ứng dụng Flutter chạy trên điện thoại hoặc máy ảo.
+Mở [dashboard](http://localhost:8080) để xem tình trạng API, cron và kết quả từng đợt nhập. Đăng nhập bằng tài khoản quản trị để [quản lý toàn bộ hệ thống](../README.md#dùng-dashboard). Ứng dụng Flutter chạy trên điện thoại hoặc máy ảo.
 Cron lấy tin Chợ Tốt mỗi 5 giờ. Mỗi lượt chỉ xét tin đăng trong 5 giờ gần nhất. Lệnh `docker compose run --rm nhatot` xem trước tin Đà Lạt theo cùng khoảng thời gian, độc lập với lịch cron. Xem [cấu hình và cách nhập](NHATOT.md).
 Dùng `docker compose logs --tail 50 backend` để xem nhật ký và `docker compose stop` để dừng.
 Nếu cổng 8765 đang được máy chủ Python chạy trực tiếp sử dụng, hãy dừng máy chủ đó bằng Ctrl+C trước.
@@ -76,7 +76,7 @@ Chạy lại `adb reverse` sau khi khởi động lại máy ảo.
 
 ## Quản trị duyệt tin
 
-Màn quản trị hiện nằm trong ứng dụng: **Cá nhân → Quản trị • Duyệt tin đăng**.
+Mở [Tin đăng](http://localhost:8080/#inventory) trên máy tính hoặc **Cá nhân → Quản trị • Duyệt tin đăng** trong ứng dụng.
 Tài khoản thường không thấy mục này và backend từ chối mọi yêu cầu duyệt của tài khoản thường.
 
 Khi dùng Docker, chạy công cụ quản trị trong container để thao tác đúng cơ sở dữ liệu.
@@ -107,6 +107,16 @@ rtk proxy python backend/manage.py grant-admin --phone 0912345678
 Thay số điện thoại bằng tài khoản muốn cấp quyền; đăng xuất và đăng nhập lại để hiện mục quản trị.
 Không có API cho người đăng tự cấp quyền quản trị.
 
+### API của dashboard
+
+Dashboard đọc số liệu tổng hợp qua volume chỉ đọc. Thao tác riêng tư đi qua máy chủ dashboard tại `/api/` rồi đến API. Phiên sử dụng cookie `HttpOnly`, `SameSite=Strict` và hết hạn sau 24 giờ. Đăng xuất thu hồi phiên trên backend. Các cổng Docker chỉ mở trên máy cục bộ vì môi trường phát triển có SMS mô phỏng.
+
+- `GET /admin/inventory` hỗ trợ `q`, `status`, `source`, `ownerId`, `sort`, `offset`, `limit` và `lean=1` để bỏ ảnh khi xuất CSV. Bản nháp và ghi chú riêng của người đăng được giữ kín. `GET /admin/inventory/detail?ownerId=...&listingId=...` trả chi tiết và lịch sử duyệt.
+- `POST /admin/inventory` dùng định dạng của `POST /listings`, tạo tin chờ duyệt thuộc tài khoản đang đăng nhập. `POST /admin/inventory/state` nhận `ownerId`, `listingId`, `revision`, `action` và `reason`. Chọn `approve`, `requestChanges`, `hide`, `show` hoặc `close`. Chủ tin bị quản trị viên ẩn phải gửi duyệt lại để công khai.
+- `POST /admin/inventory/batch` nhận `items` gồm các bộ mã người đăng, mã tin và phiên bản, kèm `action` là `approve` hoặc `requestChanges`. Mỗi lượt xử lý tối đa 50 tin trong cùng giao dịch. Nếu một tin đã thay đổi, tải lại danh sách và chọn lại.
+- `GET /admin/activity` trả tối đa 300 sự kiện mới nhất, không có nội dung trò chuyện hay tệp bằng chứng.
+- `GET /admin/imports`, `PUT /admin/imports/config`, `POST /admin/imports/run` và `POST /admin/imports/cancel` dùng cho [các lượt nhập thủ công và lịch tự động](NHATOT.md).
+
 Luồng duyệt:
 
 1. Người đăng tạo tin và gửi duyệt.
@@ -135,7 +145,7 @@ Ngừng dùng giữ dữ liệu cũ và ghi lại các nội dung đã sử dụ
 Cơ sở dữ liệu ban đầu chỉ có các loại phòng/tiện nghi/tiêu chí đã dùng trong ứng dụng; danh mục trường học để trống cho quản trị nhập địa điểm thật.
 
 Thống kê: `GET /admin/statistics?days=7|30|90`, chỉ quản trị viên được đọc.
-Kết quả gồm tổng số hiện tại, phân bố trạng thái, hoạt động theo thời điểm tạo và chuỗi ngày UTC có điền số 0 cho ngày trống.
+Kết quả gồm tổng số hiện tại, phân bố trạng thái, hoạt động theo thời điểm tạo và chuỗi ngày UTC có điền số 0 cho ngày trống. Dashboard thêm `tz=vn` để nhóm theo ngày ở Việt Nam.
 Không gán ngày tham gia cho tài khoản chưa có dữ liệu, không trả nội dung chat hoặc liên hệ cá nhân.
 Tin đang công khai chỉ gồm tin đã duyệt của tài khoản hoạt động; số cuộc trò chuyện tính theo từng tin và cặp tài khoản.
 Các ghi chú cũ về chưa có quản lý danh mục/thống kê không còn áp dụng cho bản Flutter hiện tại.
@@ -196,7 +206,7 @@ Lưu phòng theo tài khoản và thay đổi mốc trường/khu vực cũng đ
 - Ảnh, giá, tiện nghi, chi phí và tọa độ được lấy từ tin của người đăng. Số điện thoại chỉ có trong dữ liệu công khai nếu người đăng cho phép; ghi chú riêng không được công khai.
 - Khoảng cách hiện là đường thẳng tới mốc cố định Bình Thạnh, có nhãn rõ ràng; chưa có danh mục trường để đổi mốc.
 - Chat và lịch hẹn đã lưu theo tài khoản trên backend; đổi tài khoản chỉ xóa bộ nhớ đệm, dữ liệu đã gửi vẫn ở SQLite. Lưu phòng vẫn đang ở bộ nhớ ứng dụng.
-- Chưa có trang quản trị web riêng hoặc SMS thật. Phản ánh môi trường sống đã có màn kiểm duyệt trong Flutter.
+- Dashboard và ứng dụng Flutter dùng chung quyền quản trị và trạng thái kiểm duyệt. SMS vẫn được mô phỏng.
 - Cấu hình HTTP loopback chỉ áp dụng bản Android debug. Chưa cấu hình máy chủ HTTPS để phát hành.
 
 Đây là máy chủ phát triển có mã xác minh mô phỏng. Cần thay cơ chế gửi SMS và triển khai máy chủ HTTPS phù hợp trước khi dùng với người dùng thật.

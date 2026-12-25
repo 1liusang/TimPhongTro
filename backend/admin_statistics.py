@@ -12,7 +12,9 @@ def statistics(api, db, raw_path, user, error):
         raise error('Khoảng thời gian thống kê không hợp lệ.')
     if days not in (7, 30, 90):
         raise error('Chọn thống kê 7, 30 hoặc 90 ngày.')
-    now = datetime.now(timezone.utc)
+    # Keep the existing UTC API for the app. The dashboard groups by local calendar day.
+    local = parse_qs(urlsplit(raw_path).query).get('tz', ['utc'])[0] == 'vn'
+    now = datetime.now(timezone(timedelta(hours=7)) if local else timezone.utc)
     start = now.replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(days=days - 1)
     def count(query, params=()):
         return db.execute(query, params).fetchone()[0]
@@ -35,18 +37,22 @@ def statistics(api, db, raw_path, user, error):
     def breakdown(table, column):
         return {row[0]: row[1] for row in db.execute(f'SELECT {column},COUNT(*) FROM {table} GROUP BY {column}')}
     daily = {(start + timedelta(days=i)).date().isoformat(): {'date': (start + timedelta(days=i)).date().isoformat(),
-             'users': 0, 'messages': 0, 'appointments': 0, 'environmentReports': 0} for i in range(days)}
+             'users': 0, 'messages': 0, 'appointments': 0, 'environmentReports': 0,
+             'roommateRequests': 0, 'chatReports': 0, 'publications': 0} for i in range(days)}
     activity = {}
     for key, table, column in (('users', 'users', 'created_at'), ('messages', 'messages', 'created'),
                                 ('appointments', 'appointments', 'created'), ('environmentReports', 'environment_reports', 'created'),
-                                ('roommateRequests', 'roommate_requests', 'created')):
-        rows = db.execute(f"SELECT strftime('%Y-%m-%d',{column},'unixepoch'),COUNT(*) FROM {table} WHERE {column}>=? AND {column}<=? GROUP BY 1", (start.timestamp(), now.timestamp())).fetchall()
+                                ('roommateRequests', 'roommate_requests', 'created'),
+                                ('chatReports', 'chat_reports', 'created'),
+                                ('publications', 'listings', 'published_at')):
+        rows = db.execute(f"""SELECT date({column},'unixepoch',?),COUNT(*) FROM {table}
+                              WHERE {column}>=? AND {column}<=? GROUP BY 1""",
+                          ('+7 hours' if local else '+0 hours', start.timestamp(), now.timestamp())).fetchall()
         activity[key] = sum(row[1] for row in rows)
-        if key != 'roommateRequests':
-            for day, total in rows:
-                if day in daily:
-                    daily[day][key] = total
-    return {'generatedAt': now.isoformat(), 'timezone': 'UTC', 'days': days,
+        for day, total in rows:
+            if day in daily:
+                daily[day][key] = total
+    return {'generatedAt': now.isoformat(), 'timezone': 'UTC+7' if local else 'UTC', 'days': days,
             'totals': totals, 'activity': activity, 'daily': list(daily.values()),
             'listingStatuses': breakdown('listings', "json_extract(payload,'$.status')"),
             'appointmentStatuses': breakdown('appointments', 'status'),

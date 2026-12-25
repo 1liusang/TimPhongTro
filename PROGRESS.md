@@ -1,5 +1,9 @@
 # Tiến độ triển khai Trọ Tốt
 
+## Dashboard quản trị trong Docker
+
+[Bảng quản trị](http://localhost:8080) dùng chung API và dữ liệu với ứng dụng di động. Quản trị viên có thể tạo tin, duyệt hàng loạt, xử lý tài khoản và phản ánh, cập nhật danh mục, quản lý lịch nhập Chợ Tốt, tra nhật ký và xuất CSV. Xem [hướng dẫn từng mục](README.md#dùng-dashboard). Phần này cập nhật các ghi chú lịch sử bên dưới về phạm vi quản trị trên Flutter.
+
 ## Khu vực mặc định Đà Lạt
 
 - Đồng bộ mốc tìm phòng, bản đồ nhúng/toàn màn hình và bản đồ chọn vị trí mặc định tại Đà Lạt, Lâm Đồng (`11.9440, 108.4350`). Trang chủ của bản chạy thật mặc định tìm trong bán kính 3 km.
@@ -19,7 +23,7 @@
 - Số cuộc trò chuyện được định nghĩa theo từng tin/cặp tài khoản, không bao gồm cuộc gọi điện thoại. Lượt lưu là số tin hiện được lưu, không phải tổng lịch sử bấm lưu. Tin đã duyệt của tài khoản bị khóa không bị tính là đang công khai.
 - Thống kê chỉ trả số liệu tổng hợp, không trả số điện thoại, nội dung chat hoặc minh chứng riêng. Phản hồi quản trị từ phiên cũ không khôi phục dữ liệu sau khi đổi tài khoản.
 - Kiểm tra: 84 kiểm thử Flutter đã qua (kiểm thử mở ghim vị trí được chạy lại với cuộn danh sách và dữ liệu danh mục hợp lệ); 74 kiểm thử backend đạt toàn bộ; build Android debug thành công.
-- Giới hạn: danh mục và dashboard hiện ở Flutter, chưa có web quản trị riêng; chưa đo lượt gọi điện thoại, lịch sử bấm lưu, lượt xem tin hoặc xuất báo cáo thống kê.
+- Chưa đo lượt gọi điện thoại, lịch sử bấm lưu hoặc lượt xem tin.
 
 ## Quản trị tài khoản và lịch sử xử lý (cập nhật mới nhất)
 

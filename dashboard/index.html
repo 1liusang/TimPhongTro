@@ -1,65 +1,41 @@
 <!doctype html>
 <html lang="vi">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#f0f2ea">
-<title>Trọ Tốt · Theo dõi nhập tin</title>
-<link rel="stylesheet" href="/dashboard.css">
-<script src="/dashboard.js" defer></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f2f4ed">
+  <title>Trọ Tốt · Quản trị</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 34'%3E%3Cpath fill='%23d14630' d='M3 14Q3 12 5 11L15 3Q17 1 19 3L29 11Q31 12 31 14V27Q31 31 27 31H7Q3 31 3 27Z'/%3E%3Cpath d='m11 19 4 4 8-9' fill='none' stroke='white' stroke-width='3'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/dashboard.css">
+  <script type="module" src="/dashboard.js"></script>
 </head>
 <body>
-<header><div class="wrap bar">
-<div class="brand"><svg width="31" height="31" viewBox="0 0 32 32" aria-hidden="true"><path d="M3 13 16 2l13 11v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" fill="#d14630"/><path d="m10 18 4 4 8-9" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Trọ Tốt</div>
-<div class="services" aria-live="polite"><span id="api">Máy chủ</span><span id="cron">Cron</span></div>
-</div></header>
-<main class="wrap">
-<div class="title">
-<div><h1>Nhập tin Chợ Tốt</h1><p id="scope">Đang kết nối với máy chủ…</p></div>
-<button id="refresh" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/></svg>Làm mới</button>
-</div>
-<div id="offline" role="alert" hidden>Không tải được số liệu. Kiểm tra kết nối rồi chọn Làm mới.</div>
-<div id="contents" hidden>
-<div class="overview">
-<section class="panel report">
-<div class="heading"><h2>Lượt nhập gần nhất</h2><span id="outcome"></span></div>
-<p id="window"></p>
-<div id="activity">
-<div class="numbers">
-<div><span>Đã đọc</span><strong id="read"></strong></div>
-<div><span>Đã thêm</span><strong id="created"></strong></div>
-<div><span>Bỏ qua do trùng</span><strong id="duplicate"></strong></div>
-<div><span>Loại vì lý do khác</span><strong id="skipped"></strong></div>
-</div>
-<div id="message"></div>
-</div>
-<div class="next"><div><span>Lần chạy tiếp theo</span><strong id="next"></strong></div>
-<div><span>Chu kỳ lấy tin</span><strong>5 giờ</strong></div></div>
-</section>
-<section class="panel stock">
-<h2>Tin trong hệ thống</h2>
-<dl><div><dt>Tổng số tin</dt><dd id="total"></dd></div>
-<div><dt>Đang công khai</dt><dd id="public"></dd></div>
-<div><dt>Chờ duyệt</dt><dd id="pending"></dd></div>
-<div><dt>Nhập từ Chợ Tốt</dt><dd id="imported"></dd></div>
-<div><dt>Mã nhận diện trùng trong kho</dt><dd id="collisions"></dd></div></dl>
-</section>
-</div>
-<div class="lower">
-<section class="panel history">
-<div class="heading"><h2>Lịch sử nhập tin</h2><label><span class="sr-only">Lọc trạng thái</span><select id="filter">
-<option value="">Tất cả trạng thái</option><option value="ok">Hoàn tất</option>
-<option value="partial">Nhập một phần</option><option value="failed">Gặp lỗi</option>
-<option value="running">Đang chạy</option><option value="interrupted">Gián đoạn</option>
-</select></label></div>
-<div class="table-wrap"><table><thead><tr><th>Thời điểm</th><th>Đã đọc</th><th>Đã thêm</th><th>Trùng</th><th>Kết quả</th></tr></thead><tbody id="history"></tbody></table></div>
-<p id="empty" hidden></p>
-<div class="pages" id="pages" hidden><button id="prev" type="button">Trước</button><span id="position"></span><button id="after" type="button">Sau</button></div>
-</section>
-<section class="panel regions"><h2>Tin theo khu vực</h2><p>Chỉ tính tin nhập từ Chợ Tốt</p><div id="regions"></div></section>
-</div>
-</div>
-<footer><span id="stamp" aria-live="polite"></span><span>Giờ Việt Nam (UTC+7)</span></footer>
-</main>
+  <a href="#content" class="skip">Đến nội dung</a>
+  <aside id="rail">
+    <a id="brand" href="#overview" aria-label="Trọ Tốt, trang tổng quan">
+      <svg width="37" height="37" viewBox="0 0 34 34" aria-hidden="true">
+        <path fill="#d14630" d="M3 14Q3 12 5 11L15 3Q17 1 19 3L29 11Q31 12 31 14V27Q31 31 27 31H7Q3 31 3 27Z"/>
+        <path d="m11 19 4 4 8-9" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>Trọ Tốt
+    </a>
+    <button type="button" id="dismissNav" class="icon-btn" aria-label="Đóng menu"></button>
+    <nav id="menu" aria-label="Điều hướng chính"></nav>
+    <div id="system"><div class="service" id="apiState">Máy chủ</div><div class="service" id="cronState">Cron</div></div>
+  </aside>
+  <button type="button" id="veil" hidden tabindex="-1" aria-label="Đóng điều hướng"></button>
+  <main>
+    <header>
+      <button type="button" id="menuBtn" class="icon-btn" aria-expanded="false" aria-controls="rail" aria-label="Mở menu"></button>
+      <div class="heading"><h1 id="heading">Tổng quan</h1><span id="stamp"></span></div>
+      <button type="button" id="refresh" class="icon-btn" title="Làm mới dữ liệu" aria-label="Làm mới dữ liệu"></button>
+      <div id="session"></div>
+    </header>
+    <div id="warning" class="notice warn" role="alert" hidden></div>
+    <div id="content" tabindex="-1" aria-busy="true"><p class="loading">Đang tải dữ liệu…</p></div>
+    <footer><span>Trọ Tốt</span><span>Giờ Việt Nam (UTC+7)</span></footer>
+  </main>
+  <dialog id="dialog" aria-labelledby="dialogTitle"></dialog>
+  <div id="toast" role="status" hidden></div>
+  <noscript>Bật JavaScript để sử dụng bảng quản trị.</noscript>
 </body>
 </html>

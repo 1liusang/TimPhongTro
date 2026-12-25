@@ -90,7 +90,8 @@ class EnvironmentReports:
                   'evidence': [{'index': index, 'kind': item['kind'], 'mime': item['mime'], 'size': item['size']} for index, item in enumerate(payload['evidence'])]}
         if admin:
             reporter = db.execute('SELECT name FROM users WHERE id=?', (row['reporter_id'],)).fetchone()
-            result.update(reporterId=row['reporter_id'], reporterName=reporter['name'])
+            result.update(reporterId=row['reporter_id'], reporterName=reporter['name'],
+                          createdAt=self.api.interactions.iso(row['created']))
         return result
 
     def public(self, db, row):

@@ -12,7 +12,7 @@ from urllib.parse import urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from nhatot import listing_time_ms, prepare, utc_time
-from server import ApiError, Database, DEFAULT_DB
+from api_error import ApiError
 
 
 SOURCE = 'https://gateway.chotot.com/v1/public/ad-listing'
@@ -132,6 +132,7 @@ def saved_ads(path):
 
 
 def local_submit(path, actor='local:import_nhatot'):
+    from server import Database
     api = Database(path)
 
     def submit(payload):
@@ -189,7 +190,7 @@ def source_rows(args):
             time.sleep(1)
 
 
-def run(args, submit, *, end_ms=None):
+def run(args, submit, *, end_ms=None, rows=None, progress=None):
     counts = {'read': 0, 'created': 0, 'preview': 0, 'duplicate': 0, 'skipped': 0,
               'outsideWindow': 0, 'invalidTime': 0, 'failed': 0}
     hours = getattr(args, 'hours', None)
@@ -200,9 +201,10 @@ def run(args, submit, *, end_ms=None):
         print(f'Khoảng đăng tin UTC: ({utc_time(start_ms)}, {utc_time(end_ms)}]')
     seen = set()
     try:
-        for ad in source_rows(args):
+        for ad in source_rows(args) if rows is None else rows:
             counts['read'] += 1
             label = f"Dòng {counts['read']}"
+            result = None
             try:
                 if hours is not None:
                     listed = listing_time_ms(ad)
@@ -218,6 +220,7 @@ def run(args, submit, *, end_ms=None):
                     raise ValueError('Ngoài Đà Lạt.')
                 if args.dry_run and keys.intersection(seen):
                     counts['duplicate'] += 1
+                    result = {'duplicate': True, 'status': 'duplicate', 'duplicateBy': 'batch'}
                     print(f'{label}: bỏ qua, trùng trong đợt nhập.')
                     continue
                 payload = {'ad': {k: ad[k] for k in AD_FIELDS if k in ad}, 'dryRun': True}
@@ -238,16 +241,24 @@ def run(args, submit, *, end_ms=None):
                     seen.update(keys)
                     print(f"{label}: có thể nhập | {item['fields']['address']} | {item['fields']['price']} đ/tháng")
             except (ValueError, ApiError) as exc:
+                result = None
                 counts['skipped'] += 1
                 print(f'{label}: bỏ qua, {exc}')
             except HTTPError as exc:
+                result = None
+                counts['error'] = f'HTTP {exc.code}'
                 if exc.code in (401, 403, 429) or exc.url.startswith(args.api or 'local:'):
                     raise
                 counts['failed'] += 1
                 print(f'{label}: không tải được ảnh (HTTP {exc.code}).')
             except (URLError, TimeoutError, OSError) as exc:
+                result = None
+                counts['error'] = type(exc).__name__
                 counts['failed'] += 1
                 print(f'{label}: lỗi kết nối ({type(exc).__name__}).')
+            finally:
+                if progress is not None:
+                    progress(ad, result, counts)
     except (HTTPError, URLError, OSError, ValueError) as exc:
         counts['failed'] += 1
         counts['error'] = f'HTTP {exc.code}' if isinstance(exc, HTTPError) else type(exc).__name__
@@ -257,6 +268,7 @@ def run(args, submit, *, end_ms=None):
 
 
 def main(argv=None):
+    from server import DEFAULT_DB
     parser = argparse.ArgumentParser(description=__doc__)
     target = parser.add_mutually_exclusive_group()
     target.add_argument('--db', default=DEFAULT_DB, help='SQLite của server hiện tại.')

@@ -12,12 +12,26 @@ docker compose ps
 | Dịch vụ | Cách sử dụng |
 | --- | --- |
 | `backend` | [API trên cổng 8765](http://127.0.0.1:8765/health) phục vụ ứng dụng di động. |
-| `dashboard` | [Mở bảng theo dõi](http://localhost:8080) để xem tình trạng API, lịch chạy, số tin đã thêm và tin trùng. Dashboard chỉ đọc dữ liệu tổng hợp. |
+| `dashboard` | [Mở bảng quản trị Trọ Tốt](http://localhost:8080) để quản lý tin đăng, tài khoản, phản ánh, danh mục và nhập tin. |
 | `cron` | Tự nhập tin Chợ Tốt trên toàn quốc mỗi 5 giờ, chỉ xét tin trong 5 giờ vừa qua. Mặc định kiểm tra tối đa 200 bản ghi và duyệt ngay tin mới. |
 
 Lượt đầu tiên chạy ở phút kế tiếp khi chưa có lịch sử. Đặt `CHOTOT_PUBLISH=false` trong `.env` trước khi khởi động nếu muốn duyệt thủ công. Xem kết quả bằng `docker compose logs --tail 50 cron`. Dừng cả ba dịch vụ bằng `docker compose stop` để giữ dữ liệu trong volume `trotot_data`.
 
-Ứng dụng tìm phòng chạy trên di động. Cổng 8080 chỉ dành cho dashboard vận hành.
+Ứng dụng tìm phòng chạy trên di động. Cổng 8080 dành cho quản trị.
+
+## Dùng dashboard
+
+Mở [Tổng quan](http://localhost:8080/#overview) để xem hàng chờ, biểu đồ, tình trạng dịch vụ và kết quả nhập tự động. Chọn **Đăng nhập** rồi dùng số điện thoại và mật khẩu của tài khoản quản trị trong ứng dụng. Với cơ sở dữ liệu mới, xem [cách tạo quản trị viên cục bộ](backend/README.md#quản-trị-duyệt-tin).
+
+| Mục | Thao tác |
+| --- | --- |
+| [Tin đăng](http://localhost:8080/#inventory) | Tạo tin cho thuê hoặc ở ghép, lọc theo nguồn và trạng thái, xem ảnh và bản đồ, duyệt từng tin hoặc nhiều tin, yêu cầu sửa, ẩn, hiện lại, đóng và xuất CSV. |
+| [Tài khoản](http://localhost:8080/#accounts) | Tìm theo tên hoặc số điện thoại, xem tin của thành viên, cảnh báo, khóa và mở khóa kèm lý do. |
+| [Phản ánh](http://localhost:8080/#environment) | Xem ảnh hoặc video minh chứng, duyệt, yêu cầu bổ sung, từ chối và gỡ công khai. |
+| [Báo cáo tin nhắn](http://localhost:8080/#chat) | Xem các tin nhắn được gửi làm bằng chứng, kiểm tra tài khoản liên quan và phản hồi người báo cáo. |
+| [Danh mục](http://localhost:8080/#catalog) | Thêm, sửa, sắp thứ tự và bật hoặc ngừng dùng loại phòng, tiện nghi, nhóm phản ánh và trường học. |
+| [Nhập dữ liệu](http://localhost:8080/#imports) | Xem trước nguồn Chợ Tốt hoặc tệp JSON, chọn tin để nhập, tạm dừng lịch, cấu hình khu vực, số tin và chế độ duyệt. |
+| [Thống kê](http://localhost:8080/#stats) và [Nhật ký](http://localhost:8080/#activity) | Xem số liệu 7, 30 hoặc 90 ngày theo giờ Việt Nam, lọc thao tác quản trị và tải CSV. |
 
 ## Nhập phòng từ Nhà Tốt
 

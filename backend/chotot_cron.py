@@ -9,6 +9,7 @@ import sys
 from tempfile import NamedTemporaryFile
 import time
 
+import admin_imports
 from import_nhatot import local_submit, run
 from nhatot import utc_time
 from server import DEFAULT_DB
@@ -49,7 +50,16 @@ def finish(path, cutoff, status, summary):
                    (int(time.time()), status, json.dumps(summary, ensure_ascii=False), cutoff))
 
 
-def options():
+def options(path=None):
+    if path is not None and Path(path).exists():
+        with closing(sqlite3.connect(path, timeout=10)) as db:
+            db.row_factory = sqlite3.Row
+            if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='import_config_events'").fetchone():
+                config = admin_imports.config(db)
+                if config['revision'] > 0:
+                    return argparse.Namespace(dalat=config['area'] == 'dalat', limit=config['limit'],
+                                              publish=config['publish'], enabled=config['enabled'],
+                                              dry_run=False, hours=HOURS, api=None, input=None)
     area = os.getenv('CHOTOT_AREA', 'all').strip().lower()
     publish = os.getenv('CHOTOT_PUBLISH', 'true').strip().lower()
     limit = int(os.getenv('CHOTOT_LIMIT', '200'))
@@ -61,7 +71,9 @@ def options():
 
 def tick(path=DEFAULT_DB, now=None, args=None):
     if args is None:
-        args = options()
+        args = options(path)
+    if not getattr(args, 'enabled', True):
+        return 0
     cutoff = claim(path, int(time.time()) if now is None else now)
     if cutoff is None:
         return 0
@@ -85,10 +97,10 @@ def tick(path=DEFAULT_DB, now=None, args=None):
 if __name__ == '__main__':
     if sys.argv[1:] == ['--health']:
         sys.exit(0 if HEARTBEAT.exists() and time.time() - HEARTBEAT.stat().st_mtime < 180 else 1)
-    args = options()
+    args = options(DEFAULT_DB)
     # Replace atomically so the dashboard never sees a partially written file.
     with NamedTemporaryFile('w', dir=HEARTBEAT.parent, delete=False, encoding='utf8') as stream:
-        json.dump({'area': 'dalat' if args.dalat else 'all',
+        json.dump({'area': 'dalat' if args.dalat else 'all', 'enabled': getattr(args, 'enabled', True),
                    'limit': args.limit, 'publish': args.publish}, stream)
     os.replace(stream.name, HEARTBEAT)
     sys.exit(tick(args=args))

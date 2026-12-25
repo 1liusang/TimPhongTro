@@ -1,5 +1,10 @@
 name: trotot
 
+x-import-settings: &import-settings
+  CHOTOT_AREA: ${CHOTOT_AREA:-all}
+  CHOTOT_LIMIT: ${CHOTOT_LIMIT:-200}
+  CHOTOT_PUBLISH: "${CHOTOT_PUBLISH:-true}"
+
 x-runtime: &runtime
   image: ${COMPOSE_PROJECT_NAME:-trotot}-backend:local
   pull_policy: never
@@ -11,6 +16,7 @@ services:
   backend:
     <<: *runtime
     build: ./backend
+    environment: *import-settings
     restart: unless-stopped
     ports:
       - "127.0.0.1:8765:8765"
@@ -54,10 +60,7 @@ services:
         condition: service_healthy
     volumes:
       - data:/data
-    environment:
-      CHOTOT_AREA: ${CHOTOT_AREA:-all}
-      CHOTOT_LIMIT: ${CHOTOT_LIMIT:-200}
-      CHOTOT_PUBLISH: "${CHOTOT_PUBLISH:-true}"
+    environment: *import-settings
     healthcheck:
       test: ["CMD", "python", "chotot_cron.py", "--health"]
       interval: 60s

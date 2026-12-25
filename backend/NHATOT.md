@@ -6,7 +6,11 @@ Chạy `docker compose up -d --build --wait` từ thư mục gốc để bật A
 
 Mỗi lượt dùng một mốc kết thúc cố định T theo UTC và điều kiện `T − 5 giờ < list_time ≤ T` cho tất cả các trang. Tin đúng mốc T thuộc lượt vừa kết thúc. Thời gian đăng lấy từ `list_time` dạng Unix giây hoặc mili giây. Công cụ bỏ qua tin cũ, tin tương lai và tin thiếu thời gian hợp lệ trước khi tải ảnh. Tin đã lưu từ trước được giữ lại.
 
-[Dashboard](http://localhost:8080) hiển thị giờ Việt Nam, cập nhật sau 30 giây khi mở trang. Bảng lịch sử hiển thị tối đa 100 lượt gần nhất. Dùng `docker compose logs --tail 50 cron` để kiểm tra lỗi. Dashboard và API dùng cổng riêng, chỉ mở trên máy cục bộ. Cấu hình tùy chọn trong tệp `.env` tại thư mục gốc, sau đó chạy lại Compose.
+[Dashboard](http://localhost:8080/#imports) hiển thị giờ Việt Nam và tự làm mới sau 30 giây khi mở trang nhập liệu. Bảng lịch sử hiển thị tối đa 100 lượt tự động gần nhất. Dùng `docker compose logs --tail 50 cron` để kiểm tra lỗi. Dashboard và API dùng cổng riêng, chỉ mở trên máy cục bộ.
+
+Đăng nhập quản trị, chọn **Nhập dữ liệu → Cấu hình** để tạm dừng hoặc bật lịch, chọn khu vực, giới hạn và chế độ duyệt. Lần lưu đầu tiên sẽ ghi cấu hình nhập vào SQLite và ưu tiên cấu hình đó hơn các biến `CHOTOT_*` trong `.env`. Cron đọc lại ở lần kiểm tra tiếp theo. Lượt đang chạy tiếp tục theo cấu hình cũ. Khi bật lại sau thời gian dài, cron chỉ xét 5 giờ gần nhất.
+
+Với cơ sở dữ liệu mới, có thể đặt mặc định trong tệp `.env` tại thư mục gốc rồi chạy lại Compose.
 
 | Biến | Mặc định | Ý nghĩa |
 | --- | --- | --- |
@@ -16,6 +20,13 @@ Mỗi lượt dùng một mốc kết thúc cố định T theo UTC và điều 
 | `DASHBOARD_PORT` | `8080` | Cổng dashboard trên máy chủ. |
 
 Lịch tự động dùng cùng mã Python và khóa chống trùng với nhập thủ công. Có thể chạy trực tiếp `python backend/import_nhatot.py --hours 5 --dry-run` trên Windows, Linux và macOS với Python 3.11 trở lên. Khi chạy ngoài Docker, công cụ dùng cơ sở dữ liệu trên máy và không tự bật cron.
+
+## Nhập thủ công từ dashboard
+
+1. Chọn **Xem trước tin**. Chọn Chợ Tốt trực tuyến hoặc tệp JSON tối đa 5 MB chứa mảng tin hoặc đối tượng có trường `ads`. Chọn tối đa 200 dòng cho mỗi lượt.
+2. Mở **Chọn tin** khi xem trước hoàn tất. Dashboard đánh dấu dòng trùng, sai giờ hoặc không hợp lệ. Bản xem trước chỉ dùng được trong 30 phút bởi quản trị viên đã tạo nó.
+3. Đánh dấu tin cần lưu, chọn **Gửi duyệt** hoặc **Nhập và công khai**, rồi xác nhận. Server kiểm tra lại thời gian, ảnh và khóa trùng trước khi lưu. Nếu cron đã nhập cùng tin trong lúc xem trước, tin đó sẽ được bỏ qua.
+4. Xem kết quả ở **Nhập thủ công** với tối đa 25 lượt gần nhất. Có thể dừng một lượt đang chạy. Các tin đã lưu vẫn được giữ nguyên. Việc nhập thủ công không làm thay đổi lịch tự động.
 
 ## Chạy trên Windows
 

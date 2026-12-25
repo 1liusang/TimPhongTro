@@ -5,6 +5,8 @@ import secrets
 import time
 from urllib.parse import urlsplit, parse_qs, unquote
 
+from nhatot import normalize
+
 SCHEMA = '''CREATE TABLE IF NOT EXISTS account_events (
     id TEXT PRIMARY KEY, user_id TEXT NOT NULL, admin_id TEXT NOT NULL,
     client_id TEXT NOT NULL, fingerprint TEXT NOT NULL,
@@ -60,7 +62,11 @@ class Accounts:
                 raise self.Error('Vị trí tải danh sách không hợp lệ.')
             if len(term) > 100 or status not in ('all', 'active', 'locked') or not 0 <= offset <= 1000000:
                 raise self.Error('Điều kiện tìm tài khoản không hợp lệ.')
-            where, params = "WHERE (instr(lower(name),lower(?))>0 OR instr(phone,?)>0)", [term, term]
+            where, params = 'WHERE 1=1', []
+            if term:
+                db.create_function('search_name', 1, lambda name: normalize(name) or name.casefold())
+                where += ' AND (instr(search_name(name),?)>0 OR instr(phone,?)>0)'
+                params.extend([normalize(term) or term.casefold(), term])
             if status != 'all':
                 where += ' AND account_status=?'
                 params.append(status)

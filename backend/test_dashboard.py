@@ -1,4 +1,4 @@
-"""Check the read-only dashboard against a separate Trọ Tốt database."""
+"""Check the public read-only summary against a separate Trọ Tốt database."""
 import importlib.util
 import json
 import os

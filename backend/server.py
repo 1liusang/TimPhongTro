@@ -7,6 +7,7 @@ import math
 import os
 import secrets
 import sqlite3
+import threading
 import time
 from datetime import date
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -14,6 +15,7 @@ from pathlib import Path
 import re
 from contextlib import contextmanager
 from urllib.parse import unquote
+from api_error import ApiError
 from interactions import Interactions, SCHEMA as INTERACTION_SCHEMA
 from roommate_requests import RoommateRequests, SCHEMA as ROOMMATE_SCHEMA
 from environment_reports import EnvironmentReports, Evidence, SCHEMA as ENVIRONMENT_SCHEMA
@@ -24,15 +26,12 @@ from profiles import Profiles
 from accounts import Accounts, SCHEMA as ACCOUNTS_SCHEMA
 from catalog import Catalog, SCHEMA as CATALOG_SCHEMA, seed as seed_catalog
 from admin_statistics import statistics
+import admin_listings
+import admin_imports
 import nhatot
 
 
 DEFAULT_DB = os.environ.get('TROTOT_DB', str(Path(__file__).with_name('trotot.sqlite3')))
-
-
-class ApiError(Exception):
-    def __init__(self, message, status=400):
-        self.message, self.status = message, status
 
 
 class Database:
@@ -107,6 +106,7 @@ class Database:
             self.add_column(db, 'environment_reports', 'last_update_id', "TEXT NOT NULL DEFAULT ''")
             self.add_column(db, 'environment_reports', 'last_update_fingerprint', "TEXT NOT NULL DEFAULT ''")
             nhatot.install(db)
+            db.executescript(admin_imports.SCHEMA)
         self.interactions = Interactions(self, ApiError)
         self.roommates = RoommateRequests(self, ApiError)
         self.environment = EnvironmentReports(self, ApiError)
@@ -445,6 +445,31 @@ class Database:
             if path.startswith('/admin/'):
                 if user['role'] != 'admin':
                     raise ApiError('Chỉ quản trị viên được thực hiện thao tác này.', 403)
+                endpoint = path.partition('?')[0]
+                if method == 'GET' and endpoint == '/admin/inventory':
+                    return admin_listings.inventory(db, path, ApiError)
+                if method == 'POST' and path == '/admin/inventory':
+                    return self.create_listing(db, user, data)
+                if method == 'GET' and endpoint == '/admin/inventory/detail':
+                    return admin_listings.details(self, db, path, ApiError)
+                if method == 'POST' and path == '/admin/inventory/state':
+                    return admin_listings.moderate(self, db, user, data, ApiError)
+                if method == 'POST' and path == '/admin/inventory/batch':
+                    return admin_listings.review_batch(self, db, user, data, ApiError)
+                if method == 'GET' and path == '/admin/activity':
+                    return admin_listings.activity(db, user['id'])
+                if method == 'GET' and path == '/admin/imports':
+                    return {'config': admin_imports.config(db), 'jobs': admin_imports.jobs(db, user['id'])}
+                if method == 'PUT' and path == '/admin/imports/config':
+                    return {'config': admin_imports.save_config(db, user['id'], data, ApiError)}
+                if method == 'POST' and path == '/admin/imports/cancel':
+                    return admin_imports.cancel_job(self, db, data, ApiError)
+                if method == 'POST' and path == '/admin/imports/run':
+                    job, created = admin_imports.create_job(self, db, user['id'], data, ApiError)
+                    if created:
+                        db.commit()
+                        threading.Thread(target=admin_imports.execute, args=(self, job['id']), daemon=True).start()
+                    return {'job': job}
                 if method == 'POST' and path == '/admin/imports/nhatot':
                     return self.imports.submit(db, data, user['id'])
                 if method == 'GET' and path == '/admin/listings':
@@ -473,6 +498,8 @@ class Database:
                 item = json.loads(row['payload'])
                 if data.get('revision') != row['revision']:
                     raise ApiError('Tin đã thay đổi. Hãy tải lại.', 409)
+                if item['status'] == 'hidden' and data.get('action') == 'show' and row['review_reason']:
+                    raise ApiError('Tin bị quản trị viên ẩn. Hãy chỉnh sửa và gửi duyệt lại.', 409)
                 transitions = {('approved', 'hide'): 'hidden', ('hidden', 'show'): 'approved', ('approved', 'close'): 'closed', ('hidden', 'close'): 'closed'}
                 new_status = transitions.get((item['status'], data.get('action')))
                 if new_status is None:
@@ -646,5 +673,6 @@ if __name__ == '__main__':
     args = parser.parse_args()
     server = ThreadingHTTPServer((args.host, args.port), Handler)
     server.database = Database(args.db)
+    admin_imports.recover_on_startup(server.database)
     print(f'TroTot development API on {args.host}:{args.port}; simulated SMS only.', flush=True)
     server.serve_forever()
