@@ -1,4 +1,5 @@
 import '../kit.dart';
+import '../design_system.dart';
 
 import 'dart:convert';
 
@@ -457,9 +458,9 @@ class _RoommateRequestsScreenState extends State<RoommateRequestsScreen> {
                   padding: const EdgeInsets.all(16),
                   children: [
                     if (items.isEmpty && !store.loading)
-                      const Padding(
-                        padding: EdgeInsets.all(24),
-                        child: Text('Chưa có yêu cầu trong nhóm này.'),
+                      const AppEmptyState(
+                        icon: CupertinoIcons.person_2,
+                        title: 'Chưa có yêu cầu trong nhóm này.',
                       ),
                     ...items.map(
                       (item) => AppCard(
@@ -468,19 +469,15 @@ class _RoommateRequestsScreenState extends State<RoommateRequestsScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                item.room.title,
-                                style: const TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
+                              Text(item.room.title, style: AppType.itemTitle),
+                              const SizedBox(height: 5),
                               Text(
                                 item.label,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
+                                style: AppType.label.copyWith(
+                                  color: AppColors.pine,
                                 ),
                               ),
+                              const SizedBox(height: 12),
                               Text(
                                 '${item.isOwner ? 'Người gửi' : 'Người đăng'}: ${item.otherName}',
                               ),

@@ -30,12 +30,14 @@ class _RoomPhotoGalleryScreenState extends State<RoomPhotoGalleryScreen> {
             itemCount: count,
             onPageChanged: (index) => setState(() => _currentIndex = index),
             itemBuilder: (context, index) => Center(
-              child: AspectRatio(
-                aspectRatio: 1,
+              child: InteractiveViewer(
+                minScale: 1,
+                maxScale: 4,
                 child: RoomPhoto(
                   roomId: widget.room.id,
                   photos: widget.room.photos,
                   photoIndex: index,
+                  fit: BoxFit.contain,
                 ),
               ),
             ),

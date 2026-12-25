@@ -1,4 +1,5 @@
 import '../kit.dart';
+import '../design_system.dart';
 
 import 'package:latlong2/latlong.dart';
 
@@ -192,28 +193,32 @@ class _SearchPreferencesScreenState extends State<SearchPreferencesScreen> {
                   padding: const EdgeInsets.all(20),
                   children: [
                     const Text(
-                      'Chọn nhu cầu để xem phòng phù hợp. Bạn có thể thay đổi trong Cá nhân.',
+                      'Chọn nơi bạn muốn ở, mức giá và ngày chuyển vào. Bạn có thể đổi các mục này trong Cá nhân.',
+                      style: AppType.body,
                     ),
                     const SizedBox(height: 16),
-                    AppListRow(
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(draft.searchPlace.name),
-                      subtitle: Text(
-                        '${draft.searchPlace.address}\nBán kính ${draft.maxDistanceKm ?? 3} km',
+                    AppPanel(
+                      color: AppColors.softGreen,
+                      child: AppListRow(
+                        leading: const Icon(CupertinoIcons.location),
+                        title: Text(draft.searchPlace.name),
+                        subtitle: Text(
+                          '${draft.searchPlace.address}\nBán kính ${draft.maxDistanceKm ?? 3} km',
+                        ),
+                        trailing: const Icon(AppIcons.editLocationAltOutlined),
+                        onTap: store.busy
+                            ? null
+                            : () async {
+                                await Navigator.push(
+                                  context,
+                                  CupertinoPageRoute(
+                                    builder: (_) =>
+                                        SearchAreaScreen(store: draft),
+                                  ),
+                                );
+                                if (mounted) setState(() => dirty = true);
+                              },
                       ),
-                      trailing: const Icon(AppIcons.editLocationAltOutlined),
-                      onTap: store.busy
-                          ? null
-                          : () async {
-                              await Navigator.push(
-                                context,
-                                CupertinoPageRoute(
-                                  builder: (_) =>
-                                      SearchAreaScreen(store: draft),
-                                ),
-                              );
-                              if (mounted) setState(() => dirty = true);
-                            },
                     ),
                     const SizedBox(height: 16),
                     AppSegments<String>(

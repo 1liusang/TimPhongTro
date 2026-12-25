@@ -8,19 +8,15 @@ class AuthUser {
     required this.id,
     required this.name,
     required this.phone,
-    this.role = 'user',
     this.avatar = '',
   });
   final String id, name, phone;
-  final String role;
   final String avatar;
-  bool get isAdmin => role == 'admin';
 
   factory AuthUser.fromJson(Map<String, dynamic> json) => AuthUser(
     id: json['id'] as String,
     name: json['name'] as String,
     phone: json['phone'] as String,
-    role: json['role'] as String? ?? 'user',
     avatar: json['avatar'] as String? ?? '',
   );
 }

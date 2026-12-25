@@ -9,7 +9,6 @@ abstract final class AppIcons {
   static const addLocationAltOutlined = CupertinoIcons.location;
   static const addPhotoAlternateOutlined = CupertinoIcons.photo_on_rectangle;
   static const addRounded = CupertinoIcons.add;
-  static const adminPanelSettingsOutlined = CupertinoIcons.shield;
   static const apartmentRounded = CupertinoIcons.building_2_fill;
   static const arrowBack = CupertinoIcons.arrow_left;
   static const arrowBackRounded = CupertinoIcons.arrow_left;

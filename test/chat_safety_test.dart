@@ -198,54 +198,6 @@ void main() {
     },
   );
 
-  testWidgets(
-    'admin review requires reason and explicit confirmation before recording result',
-    (tester) async {
-      usePhoneViewport(tester);
-      var reviewed = false;
-      final api = BackendApi(
-        client: MockClient((r) async {
-          if (r.method == 'POST') {
-            final data = jsonDecode(r.body) as Map;
-            expect(data['revision'], 1);
-            expect(data['action'], 'resolved');
-            reviewed = true;
-          }
-          return jsonResponse({
-            'report': report(
-              status: reviewed ? 'resolved' : 'pending',
-              feedback: reviewed ? 'Đã ghi nhận vi phạm.' : '',
-            ),
-          });
-        }),
-      );
-      await tester.pumpWidget(
-        CupertinoApp(
-          home: ChatReportDetailScreen(api: api, id: 'report-1', admin: true),
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('Nội dung bằng chứng được chọn'), findsOneWidget);
-      await tester.ensureVisible(find.text('Ghi nhận đã xử lý'));
-      await tester.tap(find.text('Ghi nhận đã xử lý'));
-      await tester.pumpAndSettle();
-      expect(reviewed, isFalse);
-      expect(find.text('Nhập kết quả hoặc lý do xử lý.'), findsOneWidget);
-      await tester.enterText(find.byType(AppFormField), 'Đã ghi nhận vi phạm.');
-      await tester.ensureVisible(find.text('Ghi nhận đã xử lý'));
-      await tester.tap(find.text('Ghi nhận đã xử lý'));
-      await tester.pumpAndSettle();
-      expect(reviewed, isFalse);
-      await tester.tap(find.text('Xác nhận'));
-      await tester.pumpAndSettle();
-      expect(reviewed, isTrue);
-      expect(find.text('Đã ghi nhận và xử lý'), findsOneWidget);
-      expect(find.text('Ghi nhận đã xử lý'), findsNothing);
-      await tester.pumpWidget(const SizedBox());
-      api.close();
-    },
-  );
-
   test('late report response from previous account never restores private evidence', () async {
     final pending = Completer<http.Response>();
     final api = BackendApi(client: MockClient((r) => pending.future))

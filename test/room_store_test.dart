@@ -1,11 +1,61 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:doan/state/room_store.dart';
+import 'package:doan/ui/screens/map_screen.dart' show groupMapRooms;
 import 'package:doan/data/mock_rooms.dart';
 import 'package:doan/models/room.dart';
 import 'package:doan/models/search_place.dart';
 import 'package:latlong2/latlong.dart';
 
 void main() {
+  test('search accepts Vietnamese queries with or without accents', () {
+    final store = RoomStore();
+    store.setQuery('ĐÀ LẠT');
+    final matching = store.rooms;
+    expect(matching, isNotEmpty);
+    store.setQuery(' da   lat ');
+    expect(store.rooms, matching);
+    store.setQuery('may lanh');
+    expect(store.rooms.map((r) => r.id), contains('p1'));
+  });
+
+  test(
+    'draft result counts and committed filters agree without side effects',
+    () {
+      final store = RoomStore()..setQuery('Da Lat');
+      final before = store.rooms;
+      final preview = store
+          .matchingRooms(
+            type: 'Phòng trọ',
+            maxPrice: 3,
+            maxDistance: null,
+            amenities: {'Gác'},
+          )
+          .toList();
+      expect(store.rooms, before);
+      expect(store.selectedFilter, 'Tất cả');
+      store.applyFilters(
+        type: 'Phòng trọ',
+        maxPrice: 3,
+        maxDistance: null,
+        amenities: {'Gác'},
+      );
+      expect(store.rooms, preview);
+      expect(preview.map((room) => room.id), ['p1', 'p4', 'p8']);
+    },
+  );
+
+  test('map clusters retain every listing including identical positions', () {
+    final rooms = [...mockRooms, mockRooms.first];
+    for (final zoom in [5.0, 13.0, 15.0, 18.0]) {
+      final groups = groupMapRooms(rooms, zoom);
+      expect(groups.expand((items) => items), unorderedEquals(rooms));
+      expect(
+        groups.where((items) => items.contains(mockRooms.first)),
+        hasLength(1),
+      );
+    }
+  });
+
   test('search combines with type and amenity filters', () {
     final store = RoomStore();
     store.setQuery('Đà Lạt');

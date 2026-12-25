@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import '../kit.dart';
-import '../design_system.dart';
+import '../widgets/brand_mark.dart';
 
 import '../../state/auth_store.dart';
 
@@ -87,42 +87,35 @@ class _AuthScreenState extends State<AuthScreen> {
       return PopScope(
         canPop: !store.busy,
         child: AppPage(
-          appBar: AppHeader(title: Text(title)),
+          appBar: const AppHeader(
+            title: Row(
+              children: [
+                BrandMark(size: 26),
+                SizedBox(width: 7),
+                Flexible(child: Text('Trọ Tốt')),
+              ],
+            ),
+          ),
           body: Form(
             key: form,
             child: ListView(
               padding: const EdgeInsets.all(24),
               children: [
-                Container(
-                  padding: const EdgeInsets.all(24),
-                  decoration: BoxDecoration(
-                    color: AppColors.softOrange,
-                    borderRadius: BorderRadius.circular(28),
-                  ),
-                  child: const Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Chỗ ở mới.\nKhởi đầu mới.',
-                        style: TextStyle(
-                          fontSize: 30,
-                          height: 1.15,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: -.8,
-                        ),
-                      ),
-                      SizedBox(height: 14),
-                      Text(
-                        'Lưu phòng yêu thích, hẹn xem và trò chuyện cùng người đăng.',
-                        style: TextStyle(fontSize: 13, height: 1.5),
-                      ),
-                    ],
-                  ),
+                AppScreenTitle(
+                  title,
+                  description: switch (mode) {
+                    'register' =>
+                      'Dùng số điện thoại của bạn để tạo tài khoản.',
+                    'reset' =>
+                      'Nhập số điện thoại đã đăng ký để đặt mật khẩu mới.',
+                    _ => 'Lưu phòng, hẹn xem và tiếp tục trò chuyện với người đăng.',
+                  },
                 ),
-                const SizedBox(height: 28),
+                const SizedBox(height: 26),
                 if (mode == 'register') ...[
                   AppFormField(
                     controller: name,
+                    textInputAction: TextInputAction.next,
                     enabled: !store.busy,
                     decoration: const AppInput(labelText: 'Họ tên'),
                     validator: (v) => (v?.trim().length ?? 0) < 2
@@ -135,7 +128,12 @@ class _AuthScreenState extends State<AuthScreen> {
                   controller: phone,
                   enabled: !store.busy,
                   keyboardType: TextInputType.phone,
-                  decoration: const AppInput(labelText: 'Số điện thoại'),
+                  textInputAction: TextInputAction.next,
+                  decoration: const AppInput(
+                    labelText: 'Số điện thoại',
+                    hintText: 'Nhập 10 chữ số',
+                    prefixIcon: Icon(CupertinoIcons.phone),
+                  ),
                   onChanged: (_) => setState(() {}),
                   validator: (_) => RegExp(r'^0\d{9}$').hasMatch(phoneValue)
                       ? null
@@ -146,7 +144,17 @@ class _AuthScreenState extends State<AuthScreen> {
                   controller: password,
                   enabled: !store.busy,
                   obscureText: hidden,
+                  textInputAction: mode == 'login'
+                      ? TextInputAction.done
+                      : TextInputAction.next,
+                  onFieldSubmitted: mode == 'login'
+                      ? (_) {
+                          if (!store.busy) submit();
+                        }
+                      : null,
                   decoration: AppInput(
+                    prefixIcon: const Icon(CupertinoIcons.lock),
+                    hintText: 'Ít nhất 8 ký tự',
                     labelText: mode == 'reset' ? 'Mật khẩu mới' : 'Mật khẩu',
                     suffixIcon: AppIconButton(
                       tooltip: hidden ? 'Hiện mật khẩu' : 'Ẩn mật khẩu',
@@ -225,21 +233,25 @@ class _AuthScreenState extends State<AuthScreen> {
                   onPressed: store.busy
                       ? null
                       : () => setState(() {
-                          mode = mode == 'register' ? 'login' : 'register';
+                          mode = mode == 'login' ? 'register' : 'login';
+                          password.clear();
+                          hidden = true;
                           code.clear();
                         }),
                   child: Text(
-                    mode == 'register'
+                    mode != 'login'
                         ? 'Đã có tài khoản? Đăng nhập'
                         : 'Chưa có tài khoản? Đăng ký',
                   ),
                 ),
-                if (mode != 'reset')
+                if (mode == 'login')
                   AppTextButton(
                     onPressed: store.busy
                         ? null
                         : () => setState(() {
                             mode = 'reset';
+                            password.clear();
+                            hidden = true;
                             code.clear();
                           }),
                     child: const Text('Quên mật khẩu?'),

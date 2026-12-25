@@ -45,7 +45,7 @@ class RoomTypePicker extends StatelessWidget {
             ? 'Ngừng dùng cho tin mới'
             : entry.description.isNotEmpty
             ? entry.description
-            : original?.description ?? 'Loại chỗ ở do quản trị thiết lập',
+            : original?.description ?? 'Loại chỗ ở trong danh mục',
         icon: original?.icon ?? AppIcons.homeWorkOutlined,
       );
     }).toList();

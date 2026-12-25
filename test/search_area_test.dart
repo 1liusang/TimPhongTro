@@ -95,7 +95,7 @@ void main() {
     await tester.tap(find.text('Mở'));
     await tester.pumpAndSettle();
     expect(find.text('Trường thử nghiệm'), findsWidgets);
-    await tester.pageBack();
+    await tester.tap(find.byTooltip('Quay lại').first);
     await tester.pumpAndSettle();
     expect(store.maxDistanceKm, 2.5);
     store.dispose();

@@ -2,39 +2,42 @@ import 'package:flutter/cupertino.dart';
 
 /// Warm surfaces and coral actions drawn from the supplied mobile references.
 abstract final class AppColors {
-  static const accent = Color(0xFFD14630);
-  static const background = Color(0xFFF0F2EA);
+  static const accent = Color(0xFFC64229);
+  static const background = Color(0xFFFAF9F6);
   static const surface = Color(0xFFFFFFFF);
-  static const text = Color(0xFF1D2C26);
-  static const muted = Color(0xFF626A63);
-  static const softOrange = Color(0xFFFFE3CC);
-  static const softGreen = Color(0xFFE2F3A8);
-  static const border = Color(0xFFD9E0D4);
+  static const text = Color(0xFF182E2B);
+  static const muted = Color(0xFF596965);
+  static const softOrange = Color(0xFFFFE9DD);
+  static const softGreen = Color(0xFFDCF1E8);
+  static const pine = Color(0xFF156353);
+  static const subtle = Color(0xFFF0F2EE);
+  static const danger = Color(0xFFAD302D);
+  static const border = Color(0xFFDCE3DF);
 }
 
 abstract final class AppShadows {
   static const card = [
-    BoxShadow(color: Color(0x0D1D2C26), blurRadius: 18, offset: Offset(0, 6)),
+    BoxShadow(color: Color(0x09182E2B), blurRadius: 12, offset: Offset(0, 3)),
   ];
   static const control = [
-    BoxShadow(color: Color(0x121D2C26), blurRadius: 12, offset: Offset(0, 4)),
+    BoxShadow(color: Color(0x0F182E2B), blurRadius: 12, offset: Offset(0, 4)),
   ];
   static const floating = [
-    BoxShadow(color: Color(0x301D2C26), blurRadius: 30, offset: Offset(0, 12)),
+    BoxShadow(color: Color(0x20182E2B), blurRadius: 24, offset: Offset(0, 7)),
   ];
 }
 
 abstract final class AppRadii {
-  static const field = 18.0;
-  static const card = 24.0;
-  static const button = 26.0;
-  static const navigation = 32.0;
+  static const field = 13.0;
+  static const card = 16.0;
+  static const button = 14.0;
+  static const navigation = 34.0;
 }
 
 abstract final class AppLayout {
   static const pageGutter = 20.0;
   static const sectionGap = 24.0;
-  static const navigationClearance = 96.0;
+  static const navigationClearance = 100.0;
   static EdgeInsets pageInsets(
     BuildContext context, {
     double top = 24,
@@ -49,11 +52,31 @@ abstract final class AppLayout {
 }
 
 abstract final class AppType {
-  static const pageTitle = TextStyle(
-    fontSize: 28,
-    height: 1.15,
+  static const price = TextStyle(
+    fontSize: 19,
+    height: 1.24,
+    letterSpacing: -.5,
     fontWeight: FontWeight.w700,
-    letterSpacing: -.7,
+    color: AppColors.accent,
+  );
+  static const itemTitle = TextStyle(
+    fontSize: 16,
+    height: 1.35,
+    letterSpacing: -.28,
+    fontWeight: FontWeight.w600,
+    color: AppColors.text,
+  );
+  static const label = TextStyle(
+    fontSize: 13,
+    height: 1.35,
+    fontWeight: FontWeight.w600,
+    color: AppColors.text,
+  );
+  static const pageTitle = TextStyle(
+    fontSize: 27,
+    height: 1.22,
+    fontWeight: FontWeight.w700,
+    letterSpacing: -.85,
     color: AppColors.text,
   );
   static const sectionTitle = TextStyle(

@@ -6,9 +6,8 @@ import '../models/environment_report.dart';
 import '../services/auth_repository.dart';
 
 class EnvironmentStore extends ChangeNotifier {
-  EnvironmentStore(this.api, {this.onChanged});
+  EnvironmentStore(this.api);
   final BackendApi api;
-  final Future<void> Function()? onChanged;
   String? userId, error;
   List<EnvironmentReport> mine = [];
   final publicReports = <String, List<PublicEnvironmentReport>>{};
@@ -121,43 +120,6 @@ class EnvironmentStore extends ChangeNotifier {
     );
     _ensure(epoch);
     _keys.remove(signature);
-    await loadMine();
-  }
-
-  Future<List<EnvironmentReport>> loadAdmin() async {
-    final epoch = _epoch;
-    final data = await api.request('GET', '/admin/environment-reports');
-    _ensure(epoch);
-    return (data['reports'] as List)
-        .map(
-          (item) => EnvironmentReport.fromJson(
-            Map<String, dynamic>.from(item as Map),
-          ),
-        )
-        .toList();
-  }
-
-  Future<void> review(
-    EnvironmentReport report,
-    String action,
-    String feedback,
-  ) async {
-    final epoch = _epoch;
-    await api.request('POST', '/admin/environment-review', {
-      'reportId': report.id,
-      'revision': report.revision,
-      'action': action,
-      'feedback': feedback,
-    });
-    _ensure(epoch);
-    publicReports.remove(report.room.id);
-    _notify();
-    try {
-      await loadPublic(report.room.id);
-    } catch (_) {
-      /* The moderation decision was already acknowledged. */
-    }
-    await onChanged?.call();
     await loadMine();
   }
 

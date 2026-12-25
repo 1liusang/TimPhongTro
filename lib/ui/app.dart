@@ -71,7 +71,7 @@ class _TroTotAppState extends State<TroTotApp> with WidgetsBindingObserver {
     notifications = NotificationStore(api);
     if (widget.interactionsEnabled) interactions = InteractionStore(api);
     if (widget.interactionsEnabled) {
-      environment = EnvironmentStore(api, onChanged: store.loadPublicRooms);
+      environment = EnvironmentStore(api);
     }
     WidgetsBinding.instance.addObserver(this);
     listingStore = ListingStore(repository: RemoteListingRepository(api));

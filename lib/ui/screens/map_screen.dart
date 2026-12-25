@@ -17,213 +17,6 @@ import 'room_detail_screen.dart';
 import 'room_filter_sheet.dart';
 import 'environment_report_screens.dart';
 
-class RoomMapPreview extends StatefulWidget {
-  const RoomMapPreview({
-    super.key,
-    required this.rooms,
-    required this.onRoomTap,
-    this.initialViewport,
-    this.onViewportChanged,
-    required this.onSearchArea,
-    required this.store,
-  });
-  final List<Room> rooms;
-  final ValueChanged<Room> onRoomTap;
-  final MapViewport? initialViewport;
-  final ValueChanged<MapViewport>? onViewportChanged;
-  final ValueChanged<MapSearchArea> onSearchArea;
-  final RoomStore store;
-
-  @override
-  State<RoomMapPreview> createState() => _RoomMapPreviewState();
-}
-
-class _RoomMapPreviewState extends State<RoomMapPreview> {
-  final MapController _controller = MapController();
-  bool _locating = false;
-  bool _pendingArea = false;
-  double _zoom = 13.2;
-  LatLng? _myLocation = MapLocation.lastKnownPoint;
-
-  @override
-  void initState() {
-    super.initState();
-    _zoom = widget.initialViewport?.zoom ?? 13.2;
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  Future<void> _locate() async {
-    if (_locating) return;
-    setState(() => _locating = true);
-    try {
-      final point = await MapLocation.current(refresh: true);
-      if (!mounted) return;
-      setState(() {
-        _myLocation = point;
-        _pendingArea = true;
-      });
-      _controller.move(point, 13.8);
-    } catch (error) {
-      if (mounted) {
-        AppMessenger.of(context)
-            .showSnackBar(AppNotice(content: Text('$error')));
-      }
-    } finally {
-      if (mounted) setState(() => _locating = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) => Container(
-    height: (MediaQuery.sizeOf(context).height * 0.52).clamp(360.0, 500.0),
-    clipBehavior: Clip.antiAlias,
-    decoration: BoxDecoration(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(24),
-      boxShadow: AppShadows.card,
-    ),
-    child: Stack(
-      children: [
-        FlutterMap(
-          mapController: _controller,
-          options: MapOptions(
-            initialCenter: widget.initialViewport == null
-                ? widget.store.searchPlace.point
-                : LatLng(
-                    widget.initialViewport!.latitude,
-                    widget.initialViewport!.longitude,
-                  ),
-            initialZoom:
-                widget.initialViewport?.zoom ??
-                (_myLocation == null ? 13.2 : 14.5),
-            keepAlive: true,
-            onPositionChanged: (camera, hasGesture) {
-              widget.onViewportChanged?.call(
-                MapViewport(
-                  camera.center.latitude,
-                  camera.center.longitude,
-                  camera.zoom,
-                ),
-              );
-              if (camera.zoom.floor() != _zoom.floor() ||
-                  (hasGesture && !_pendingArea)) {
-                setState(() {
-                  _zoom = camera.zoom;
-                  if (hasGesture) _pendingArea = true;
-                });
-              }
-            },
-          ),
-          children: [
-            ...osmBaseLayers(),
-            ..._searchOriginLayers(widget.store),
-            MarkerLayer(
-              markers: [
-                for (final group in _groupRooms(widget.rooms, _zoom))
-                  Marker(
-                    point: _groupCenter(group),
-                    width: group.length > 1 ? 46 : 86,
-                    height: group.length > 1 ? 46 : 38,
-                    child: GestureDetector(
-                      onTap: () {
-                        if (group.length == 1) {
-                          setState(
-                            () =>
-                                widget.store.mapSelectedRoomId = group.first.id,
-                          );
-                        } else {
-                          _controller.move(_groupCenter(group), _zoom + 2);
-                          setState(() => _pendingArea = true);
-                        }
-                      },
-                      child: Center(
-                        child: group.length == 1
-                            ? mapPin(
-                                label: group.first.price.split('/').first,
-                                selected:
-                                    group.first.id ==
-                                    widget.store.mapSelectedRoomId,
-                                warning: group.first.environmentCount > 0,
-                              )
-                            : _clusterPin(
-                                group.length,
-                                warning: group.any(
-                                  (room) => room.environmentCount > 0,
-                                ),
-                              ),
-                      ),
-                    ),
-                  ),
-                if (_myLocation != null)
-                  Marker(
-                    point: _myLocation!,
-                    width: 36,
-                    height: 36,
-                    child: const Icon(
-                      AppIcons.myLocationRounded,
-                      color: AppPalette.blue,
-                      size: 28,
-                    ),
-                  ),
-              ],
-            ),
-          ],
-        ),
-        if (_pendingArea)
-          Positioned(
-            top: 10,
-            left: 8,
-            right: 58,
-            child: Align(
-              alignment: Alignment.topCenter,
-              child: _SearchMapAreaButton(
-                onPressed: () {
-                  widget.onSearchArea(
-                    _searchArea(_controller.camera.visibleBounds),
-                  );
-                  setState(() => _pendingArea = false);
-                },
-              ),
-            ),
-          ),
-        for (final room in widget.rooms.where(
-          (room) => room.id == widget.store.mapSelectedRoomId,
-        ))
-          Positioned(
-            bottom: 60,
-            left: 10,
-            right: 10,
-            child: _RoomMapQuickView(
-              room: room,
-              onOpen: () => widget.onRoomTap(room),
-              onClose: () =>
-                  setState(() => widget.store.mapSelectedRoomId = null),
-            ),
-          ),
-        Positioned(
-          top: 10,
-          right: 10,
-          child: AppFloatingButton.small(
-            heroTag: 'previewLocation',
-            onPressed: _locating ? null : () => _locate(),
-            child: _locating
-                ? const Icon(AppIcons.gpsFixedRounded, color: AppColors.muted)
-                : const Icon(
-                    AppIcons.myLocationRounded,
-                    color: AppColors.accent,
-                  ),
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
 MapSearchArea _searchArea(LatLngBounds bounds) => MapSearchArea(
   south: bounds.southWest.latitude,
   west: bounds.southWest.longitude,
@@ -289,63 +82,128 @@ class _RoomMapQuickView extends StatelessWidget {
     required this.room,
     required this.onOpen,
     required this.onClose,
-    this.frosted = true,
   });
   final Room room;
   final VoidCallback onOpen, onClose;
-  final bool frosted;
 
   @override
   Widget build(BuildContext context) {
-    final content = AppListRow(
-      onTap: onOpen,
-      leading: SizedBox(
-        width: 54,
-        height: 54,
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(8),
-          child: RoomPhoto(roomId: room.id, photos: room.photos),
-        ),
-      ),
-      title: Text(room.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: Text('${room.price} · ${room.area}\n${room.address}'),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (EnvironmentScope.of(context) case final environment?)
-            AppIconButton(
-              tooltip: 'Gửi phản ánh môi trường',
-              onPressed: () =>
-                  openEnvironmentReport(context, environment, room),
-              icon: const Icon(AppIcons.reportOutlined),
-            ),
-          AppIconButton(
-            tooltip: 'Đóng xem nhanh',
-            onPressed: onClose,
-            icon: const Icon(AppIcons.close),
+    final narrow =
+        MediaQuery.sizeOf(context).width < 360 ||
+        MediaQuery.textScalerOf(context).scale(14) > 20;
+    final content = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const AppDivider(height: 22),
+        AppTap(
+          onTap: onOpen,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (!narrow) ...[
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: SizedBox(
+                    width: 84,
+                    height: 88,
+                    child: RoomPhoto(roomId: room.id, photos: room.photos),
+                  ),
+                ),
+                const SizedBox(width: 12),
+              ],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      room.title,
+                      style: AppType.itemTitle,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      '${room.price} · ${room.area}',
+                      style: AppType.label.copyWith(color: AppColors.accent),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      room.address,
+                      style: AppType.supporting,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+              AppIconButton(
+                tooltip: 'Đóng xem nhanh',
+                onPressed: onClose,
+                style: const AppButtonStyle(
+                  backgroundColor: AppPalette.transparent,
+                ),
+                icon: const Icon(AppIcons.close, size: 18),
+              ),
+            ],
           ),
-        ],
-      ),
+        ),
+        const SizedBox(height: 14),
+        Row(
+          children: [
+            Expanded(
+              child: AppButton(
+                onPressed: onOpen,
+                child: const Text('Xem chi tiết'),
+              ),
+            ),
+            if (EnvironmentScope.of(context) case final environment?) ...[
+              const SizedBox(width: 8),
+              AppIconButton(
+                tooltip: 'Gửi phản ánh môi trường',
+                onPressed: () =>
+                    openEnvironmentReport(context, environment, room),
+                icon: const Icon(AppIcons.reportOutlined),
+              ),
+            ],
+          ],
+        ),
+      ],
     );
-    return frosted ? GlassPanel(child: content) : content;
+    return content;
   }
 }
 
-List<List<Room>> _groupRooms(List<Room> rooms, double zoom) {
-  if (zoom >= 15) return rooms.map((room) => [room]).toList();
-  final threshold = .004 * math.pow(2, 13.5 - zoom);
+// At this zoom compare the footprint of price labels in map pixels.
+// Merge until no pair of labels overlaps, including ads sharing the same pin.
+List<List<Room>> groupMapRooms(List<Room> rooms, double zoom) {
+  final pixelsPerDegree = 256 * math.pow(2, zoom) / 360;
   final groups = <List<Room>>[];
+  final centers = <LatLng>[];
   for (final room in rooms) {
-    final nearby = groups.where((group) {
-      final center = _groupCenter(group);
-      return (room.latitude - center.latitude).abs() < threshold &&
-          (room.longitude - center.longitude).abs() < threshold;
-    });
-    if (nearby.isEmpty) {
-      groups.add([room]);
-    } else {
-      nearby.first.add(room);
+    final current = [room];
+    var center = _groupCenter(current);
+    for (var i = 0; i < groups.length;) {
+      final point = centers[i];
+      final horizontal =
+          (center.longitude - point.longitude).abs() * pixelsPerDegree;
+      final vertical =
+          (center.latitude - point.latitude).abs() *
+          pixelsPerDegree /
+          math.cos(center.latitude * math.pi / 180);
+      final width =
+          (groups[i].length == 1 ? 48 : 24) + (current.length == 1 ? 48 : 24);
+      if (horizontal < width + 3 && vertical < 50) {
+        current.addAll(groups.removeAt(i));
+        centers.removeAt(i);
+        center = _groupCenter(current);
+        i = 0;
+      } else {
+        i++;
+      }
     }
+    groups.add(current);
+    centers.add(center);
   }
   return groups;
 }
@@ -364,7 +222,7 @@ Widget _clusterPin(int count, {bool warning = false}) => Semantics(
     label: const Icon(AppIcons.priorityHigh, size: 10, color: AppPalette.white),
     child: Container(
       decoration: BoxDecoration(
-        color: AppColors.accent,
+        color: AppColors.pine,
         shape: BoxShape.circle,
         border: Border.all(color: AppPalette.white, width: 3),
         boxShadow: AppShadows.card,
@@ -410,6 +268,68 @@ class _RoomMapScreenState extends State<RoomMapScreen> {
   void dispose() {
     _controller.dispose();
     super.dispose();
+  }
+
+  Future<void> _selectGroup(List<Room> rooms) async {
+    if (rooms.length == 1) {
+      setState(() => widget.store.mapSelectedRoomId = rooms.first.id);
+      return;
+    }
+    final first = rooms.first;
+    final samePin = rooms.every(
+      (room) =>
+          room.latitude == first.latitude && room.longitude == first.longitude,
+    );
+    if (!samePin && _zoom < 17) {
+      _controller.move(_groupCenter(rooms), math.min(18, _zoom + 2));
+      if (mounted) {
+        setState(() => _pendingArea = true);
+      }
+      return;
+    }
+    final room = await showAppSheet<Room>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: ListView.builder(
+          shrinkWrap: true,
+          itemCount: rooms.length + 1,
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 18),
+          itemBuilder: (context, index) {
+            if (index == 0) {
+              return Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      '${rooms.length} phòng gần nhau',
+                      style: AppType.sectionTitle,
+                    ),
+                  ),
+                  AppIconButton(
+                    tooltip: 'Đóng',
+                    onPressed: () => Navigator.pop(ctx),
+                    icon: const Icon(CupertinoIcons.xmark),
+                  ),
+                ],
+              );
+            }
+            final item = rooms[index - 1];
+            return AppListRow(
+              title: Text(
+                item.title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+              subtitle: Text('${item.price} · ${item.area}'),
+              trailing: const Icon(CupertinoIcons.chevron_right, size: 15),
+              onTap: () => Navigator.pop(ctx, item),
+            );
+          },
+        ),
+      ),
+    );
+    if (room != null && mounted) {
+      setState(() => widget.store.mapSelectedRoomId = room.id);
+    }
   }
 
   Future<void> _locate() async {
@@ -474,7 +394,7 @@ class _RoomMapScreenState extends State<RoomMapScreen> {
                         if (hasGesture && !_pendingArea) {
                           setState(() => _pendingArea = true);
                         }
-                        if (camera.zoom.floor() != _zoom.floor()) {
+                        if ((camera.zoom - _zoom).abs() > .1) {
                           setState(() => _zoom = camera.zoom);
                         }
                       },
@@ -484,28 +404,16 @@ class _RoomMapScreenState extends State<RoomMapScreen> {
                       ..._searchOriginLayers(widget.store),
                       MarkerLayer(
                         markers: [
-                          for (final group in _groupRooms(filtered, _zoom))
+                          for (final group in groupMapRooms(filtered, _zoom))
                             Marker(
                               point: _groupCenter(group),
                               width: group.length > 1 ? 48 : 96,
-                              height: group.length > 1 ? 48 : 40,
-                              child: GestureDetector(
-                                onTap: () {
-                                  if (group.length > 1) {
-                                    _controller.move(
-                                      _groupCenter(group),
-                                      _zoom + 2,
-                                    );
-                                    setState(() {
-                                      _pendingArea = true;
-                                    });
-                                  } else {
-                                    setState(
-                                      () => widget.store.mapSelectedRoomId =
-                                          group.first.id,
-                                    );
-                                  }
-                                },
+                              height: 48,
+                              child: AppTap(
+                                label: group.length == 1
+                                    ? group.first.title
+                                    : null,
+                                onTap: () => _selectGroup(group),
                                 child: Center(
                                   child: group.length > 1
                                       ? _clusterPin(
@@ -566,6 +474,7 @@ class _RoomMapScreenState extends State<RoomMapScreen> {
                     right: 16,
                     child: AppFloatingButton.small(
                       heroTag: 'mapLocation',
+                      tooltip: 'Vị trí của tôi',
                       onPressed: _locating ? null : () => _locate(),
                       child: _locating
                           ? const Icon(
@@ -574,7 +483,7 @@ class _RoomMapScreenState extends State<RoomMapScreen> {
                             )
                           : const Icon(
                               AppIcons.myLocationRounded,
-                              color: AppColors.accent,
+                              color: AppColors.surface,
                             ),
                     ),
                   ),
@@ -587,7 +496,7 @@ class _RoomMapScreenState extends State<RoomMapScreen> {
                       onPressed: () => showRoomFilters(context, widget.store),
                       child: const Icon(
                         AppIcons.tuneRounded,
-                        color: AppColors.accent,
+                        color: AppColors.surface,
                       ),
                     ),
                   ),
@@ -611,6 +520,7 @@ class _RoomMapScreenState extends State<RoomMapScreen> {
                                     ? 'Vùng đang xem khác vùng kết quả · ${filtered.length} phòng đã tải'
                                     : '${filtered.length} phòng trong kết quả hiện tại',
                                 textAlign: TextAlign.center,
+                                style: AppType.label,
                               ),
                               if (widget.store.hasMapArea)
                                 AppTextButton(
@@ -622,7 +532,6 @@ class _RoomMapScreenState extends State<RoomMapScreen> {
                                     room.id == widget.store.mapSelectedRoomId,
                               ))
                                 _RoomMapQuickView(
-                                  frosted: false,
                                   room: room,
                                   onOpen: () => Navigator.push(
                                     context,

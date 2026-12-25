@@ -1,4 +1,5 @@
 import 'ui/kit.dart';
+import 'ui/design_system.dart';
 
 import 'package:flutter/services.dart';
 
@@ -10,7 +11,7 @@ void main() {
     const SystemUiOverlayStyle(
       statusBarColor: Color(0x00000000),
       statusBarIconBrightness: Brightness.dark,
-      systemNavigationBarColor: Color(0xFFF0F2EA),
+      systemNavigationBarColor: AppColors.background,
       systemNavigationBarIconBrightness: Brightness.dark,
     ),
   );

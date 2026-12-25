@@ -5,11 +5,9 @@ import 'package:doan/ui/auth_scope.dart';
 import 'package:doan/ui/notification_scope.dart';
 import 'package:doan/state/notification_store.dart';
 import 'package:doan/ui/screens/account_screens.dart';
-import 'package:doan/ui/screens/admin_review_screen.dart';
 import 'package:doan/ui/screens/appointment_booking_screen.dart';
 import 'package:doan/ui/screens/appointments_screen.dart';
 import 'package:doan/ui/screens/auth_screen.dart';
-import 'package:doan/ui/screens/catalog_admin_screens.dart';
 import 'package:doan/ui/screens/chat_report_screens.dart';
 import 'package:doan/ui/screens/chat_screen.dart';
 import 'package:doan/ui/screens/environment_report_form.dart';
@@ -31,7 +29,6 @@ import 'package:doan/ui/screens/room_search_screen.dart';
 import 'package:doan/ui/screens/roommate_screens.dart';
 import 'package:doan/ui/screens/search_area_screen.dart';
 import 'package:doan/ui/screens/simple_screens.dart';
-import 'package:doan/ui/screens/statistics_screen.dart';
 import 'package:doan/ui/screens/viewing_slots_screen.dart';
 import 'package:doan/models/interactions.dart';
 import 'package:doan/models/roommate_request.dart';
@@ -47,8 +44,7 @@ import 'package:doan/state/room_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/testing.dart';
 
-import 'accounts_test.dart' show account, event;
-import 'catalog_statistics_test.dart' show stats;
+import 'accounts_test.dart' show event;
 import 'chat_safety_test.dart' as safety show report;
 import 'environment_reports_test.dart' show reportJson, publicJson;
 import 'interactions_test.dart' show thread, appointment, jsonResponse;
@@ -90,27 +86,6 @@ void main() {
                 'role': 'admin',
               },
             });
-          }
-          if (p == '/admin/listings') {
-            return jsonResponse({
-              'listings': [
-                {
-                  'listing': listing.toJson(),
-                  'ownerName': 'Người đăng kiểm tra',
-                },
-              ],
-            });
-          }
-          if (p == '/admin/statistics') return jsonResponse(stats(30));
-          if (p == '/admin/accounts') {
-            return jsonResponse({
-              'accounts': [account()],
-              'total': 1,
-              'nextOffset': null,
-            });
-          }
-          if (p.startsWith('/admin/accounts/')) {
-            return jsonResponse({'account': account()});
           }
           if (p == '/account-status') {
             return jsonResponse({
@@ -197,7 +172,7 @@ void main() {
       final interactions = InteractionStore(api, pollInterval: Duration.zero)
         ..setSession('audit');
       final environment = EnvironmentStore(api)..setSession('audit');
-      final catalog = CatalogStore(api, admin: true);
+      final catalog = CatalogStore(api);
       final preferences = PreferencesStore(api, rooms)..setSession('audit');
       final pages = <String, Widget Function()>{
         'main navigation': () =>
@@ -284,27 +259,15 @@ void main() {
             EnvironmentReportForm(store: environment, room: room),
         'my environment reports': () =>
             MyEnvironmentReportsScreen(store: environment, rooms: rooms),
-        'admin environment reports': () =>
-            AdminEnvironmentReportsScreen(store: environment),
         'chat report form': () => ChatReportFormScreen(
           api: api,
           conversation: conversation,
           messages: const [],
         ),
         'chat reports': () => ChatReportsScreen(api: api),
-        'admin chat reports': () => ChatReportsScreen(api: api, admin: true),
         'chat report detail': () =>
-            ChatReportDetailScreen(api: api, id: 'report-1', admin: true),
-        'admin review': () =>
-            AdminReviewScreen(api: api, onChanged: () async {}),
-        'admin accounts': () => AdminAccountsScreen(api: api),
-        'admin account detail': () =>
-            AdminAccountDetailScreen(api: api, id: 'owner'),
+            ChatReportDetailScreen(api: api, id: 'report-1'),
         'account status': () => AccountStatusScreen(api: api),
-        'admin catalog': () => AdminCatalogScreen(api: api),
-        'school catalog form': () =>
-            CatalogEntryFormScreen(store: catalog, kind: 'schools'),
-        'admin statistics': () => AdminStatisticsScreen(api: api),
         'authentication': () => AuthScreen(store: auth),
       };
       final failures = <String>[];
@@ -355,6 +318,12 @@ void main() {
               : 1;
           for (var pass = 0; pass < passes; pass++) {
             if (pass > 0) {
+              if (page.key == 'authentication' && pass == 2) {
+                final backToLogin = find.text('Đã có tài khoản? Đăng nhập');
+                await tester.ensureVisible(backToLogin);
+                await tester.tap(backToLogin);
+                await tester.pumpAndSettle();
+              }
               final action = page.key == 'listing wizard'
                   ? find.text('Tiếp tục')
                   : pass == 1
@@ -409,6 +378,7 @@ void main() {
         notifications.dispose();
         api.close();
         FlutterError.onError = originalErrorHandler;
+        Directory('tmp').createSync(recursive: true);
         File('tmp/ui-layout-${viewport.$3.replaceAll(' ', '-')}.txt')
             .writeAsStringSync(diagnostics.join('\n\n'));
       }

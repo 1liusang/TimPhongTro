@@ -1,4 +1,5 @@
 import '../kit.dart';
+import '../design_system.dart';
 
 import '../catalog_scope.dart';
 
@@ -72,6 +73,7 @@ class _PublicEnvironmentSectionState extends State<PublicEnvironmentSection> {
             'Môi trường sống',
             style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
           ),
+          const SizedBox(height: 14),
           AppOutlineButton.icon(
             onPressed: () =>
                 openEnvironmentReport(context, widget.store, widget.room),
@@ -92,10 +94,23 @@ class _PublicEnvironmentSectionState extends State<PublicEnvironmentSection> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      '⚠ ${environmentSeverities[report.severity]} • Phản ánh đã duyệt',
-                      style: const TextStyle(fontWeight: FontWeight.bold),
+                    Row(
+                      children: [
+                        const Icon(
+                          CupertinoIcons.exclamationmark_triangle,
+                          color: AppColors.danger,
+                          size: 18,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            '${environmentSeverities[report.severity]} · Phản ánh đã duyệt',
+                            style: AppType.label,
+                          ),
+                        ),
+                      ],
                     ),
+                    const SizedBox(height: 8),
                     Text(
                       report.categories
                           .map(
@@ -312,269 +327,6 @@ class _MyEnvironmentReportsScreenState
                   ),
             ],
           ),
-        ),
-      );
-    },
-  );
-}
-
-class AdminEnvironmentReportsScreen extends StatefulWidget {
-  const AdminEnvironmentReportsScreen({super.key, required this.store});
-  final EnvironmentStore store;
-  @override
-  State<AdminEnvironmentReportsScreen> createState() =>
-      _AdminEnvironmentReportsScreenState();
-}
-
-class _AdminEnvironmentReportsScreenState
-    extends State<AdminEnvironmentReportsScreen> {
-  late final session = widget.store.userId;
-  List<EnvironmentReport> reports = [];
-  String filter = 'pending';
-  String? error;
-  bool loading = true, busy = false, deciding = false;
-  @override
-  void initState() {
-    super.initState();
-    load();
-  }
-
-  Future<void> load() async {
-    setState(() {
-      loading = true;
-      error = null;
-    });
-    try {
-      final result = await widget.store.loadAdmin();
-      if (mounted) setState(() => reports = result);
-    } catch (e) {
-      if (mounted) setState(() => error = e.toString());
-    } finally {
-      if (mounted) setState(() => loading = false);
-    }
-  }
-
-  Future<void> review(EnvironmentReport report, String action) async {
-    if (busy || deciding) return;
-    setState(() => deciding = true);
-    var feedback = '';
-    final form = GlobalKey<FormState>();
-    final confirmed = await showAppDialog<bool>(
-      context: context,
-      builder: (context) => AppDialog(
-        title: Text(
-          action == 'approve'
-              ? 'Duyệt phản ánh và gắn cảnh báo?'
-              : action == 'needsEvidence'
-              ? 'Yêu cầu bổ sung minh chứng'
-              : 'Từ chối / Gỡ phản ánh công khai',
-        ),
-        content: action == 'approve'
-            ? SingleChildScrollView(
-                child: Text(
-                  '${report.room.title}\n${report.description}\n${report.anonymous ? 'Ẩn tên với cộng đồng' : 'Công khai tên người gửi'}',
-                ),
-              )
-            : Form(
-                key: form,
-                child: AppFormField(
-                  maxLength: 500,
-                  maxLines: 4,
-                  decoration: const AppInput(
-                    labelText: 'Lý do / Nội dung cần bổ sung',
-                  ),
-                  onChanged: (value) => feedback = value.trim(),
-                  validator: (value) => value == null || value.trim().isEmpty
-                      ? 'Vui lòng ghi rõ lý do.'
-                      : null,
-                ),
-              ),
-        actions: [
-          AppTextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Quay lại'),
-          ),
-          AppButton(
-            onPressed: () {
-              if (action == 'approve' || form.currentState!.validate()) {
-                Navigator.pop(context, true);
-              }
-            },
-            child: const Text('Xác nhận'),
-          ),
-        ],
-      ),
-    );
-    if (!mounted) return;
-    if (confirmed != true) {
-      setState(() => deciding = false);
-      return;
-    }
-    setState(() {
-      deciding = false;
-      busy = true;
-      error = null;
-    });
-    try {
-      await widget.store.review(report, action, feedback);
-      if (!mounted || widget.store.userId != session) return;
-      AppMessenger.of(context).showSnackBar(
-        const AppNotice(content: Text('Đã cập nhật kết quả kiểm duyệt.')),
-      );
-      await load();
-    } catch (e) {
-      if (mounted) setState(() => error = e.toString());
-    } finally {
-      if (mounted) setState(() => busy = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-    animation: widget.store,
-    builder: (context, _) {
-      if (session == null ||
-          widget.store.userId != session ||
-          AuthScope.of(context)?.user?.isAdmin != true) {
-        return const AppPage(
-          body: Center(child: Text('Cần đăng nhập bằng tài khoản quản trị.')),
-        );
-      }
-      final filtered = reports
-          .where((report) => report.status == filter)
-          .toList();
-      return AppPage(
-        appBar: AppHeader(
-          title: const Text('Kiểm duyệt môi trường sống'),
-          actions: [
-            AppIconButton(
-              onPressed: busy || deciding ? null : load,
-              tooltip: 'Tải lại danh sách',
-              icon: const Icon(AppIcons.refresh),
-            ),
-          ],
-        ),
-        body: Column(
-          children: [
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: environmentStatuses.entries
-                    .map(
-                      (item) => Padding(
-                        padding: const EdgeInsets.all(6),
-                        child: AppChip(
-                          label: Text(item.value),
-                          selected: filter == item.key,
-                          onSelected: (_) => setState(() => filter = item.key),
-                        ),
-                      ),
-                    )
-                    .toList(),
-              ),
-            ),
-            if (loading || busy) const AppLoading(),
-            if (error != null)
-              Padding(
-                padding: const EdgeInsets.all(12),
-                child: Text(
-                  error!,
-                  style: TextStyle(
-                    color: AppTheme.of(context).colorScheme.error,
-                  ),
-                ),
-              ),
-            Expanded(
-              child: AppRefresh(
-                onRefresh: load,
-                child: ListView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.all(16),
-                  children: [
-                    if (filtered.isEmpty && !loading)
-                      const Text('Không có phản ánh trong nhóm này.'),
-                    ...filtered.map(
-                      (report) => AppCard(
-                        child: Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                report.room.title,
-                                style: const TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              Text(report.room.address),
-                              Text(
-                                'Người gửi (chỉ quản trị xem): ${report.reporterName}',
-                              ),
-                              Text(
-                                'Công khai: ${report.anonymous ? 'Người gửi ẩn danh' : report.reporterName}',
-                              ),
-                              Text(
-                                '${environmentSeverities[report.severity]} • ${report.categories.map((key) => catalogLabel(context, 'environment', key)).join(', ')}',
-                              ),
-                              Text(report.description),
-                              if (report.observedAt.isNotEmpty)
-                                Text('Ghi nhận: ${report.observedAt}'),
-                              if (report.feedback.isNotEmpty)
-                                Text('Phản hồi: ${report.feedback}'),
-                              ReportEvidenceTiles(
-                                store: widget.store,
-                                attachments: report.evidence,
-                                reportId: report.id,
-                              ),
-                              Wrap(
-                                spacing: 8,
-                                children: [
-                                  if (report.status == 'pending')
-                                    AppButton(
-                                      onPressed: busy || deciding
-                                          ? null
-                                          : () => review(report, 'approve'),
-                                      child: const Text('Duyệt phản ánh'),
-                                    ),
-                                  if ([
-                                    'pending',
-                                    'approved',
-                                  ].contains(report.status))
-                                    AppOutlineButton(
-                                      onPressed: busy || deciding
-                                          ? null
-                                          : () =>
-                                                review(report, 'needsEvidence'),
-                                      child: const Text('Yêu cầu bổ sung'),
-                                    ),
-                                  if ([
-                                    'pending',
-                                    'approved',
-                                    'needsEvidence',
-                                  ].contains(report.status))
-                                    AppTextButton(
-                                      onPressed: busy || deciding
-                                          ? null
-                                          : () => review(report, 'reject'),
-                                      child: Text(
-                                        report.status == 'approved'
-                                            ? 'Gỡ công khai'
-                                            : 'Từ chối',
-                                      ),
-                                    ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
         ),
       );
     },

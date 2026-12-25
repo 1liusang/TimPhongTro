@@ -5,10 +5,8 @@ import 'dart:convert';
 
 import 'package:doan/services/auth_repository.dart';
 import 'package:doan/services/public_room_repository.dart';
-import 'package:doan/state/auth_store.dart';
 import 'package:doan/state/environment_store.dart';
 import 'package:doan/state/room_store.dart';
-import 'package:doan/ui/auth_scope.dart';
 import 'package:doan/ui/screens/environment_report_form.dart';
 import 'package:doan/ui/screens/environment_report_screens.dart';
 import 'package:doan/ui/widgets/osm_map.dart';
@@ -147,140 +145,6 @@ void main() {
       api.close();
     },
   );
-
-  testWidgets(
-    'moderator approval requires confirmation and refreshes public reports and map data',
-    (tester) async {
-      usePhoneViewport(tester);
-      var approved = false, refreshes = 0;
-      final api = BackendApi(
-        client: MockClient((request) async {
-          if (request.url.path == '/auth/login') {
-            return reply({
-              'token': 'admin-token',
-              'user': {
-                'id': 'admin',
-                'name': 'Quản trị',
-                'phone': '0900000000',
-                'role': 'admin',
-              },
-            });
-          }
-          if (request.url.path == '/admin/environment-review') {
-            approved = true;
-            expect((jsonDecode(request.body) as Map)['revision'], 2);
-            return reply({'ok': true});
-          }
-          if (request.url.path.startsWith('/environment/public/')) {
-            return reply({
-              'reports': approved ? [publicJson()] : [],
-            });
-          }
-          if (request.url.path == '/admin/environment-reports') {
-            return reply({
-              'reports': [
-                reportJson(status: approved ? 'approved' : 'pending'),
-              ],
-            });
-          }
-          return reply({'reports': []});
-        }),
-      );
-      final auth = AuthStore(api);
-      await auth.login('0900000000', 'password123');
-      final store = EnvironmentStore(
-        api,
-        onChanged: () async {
-          refreshes++;
-        },
-      )..setSession('admin');
-      await tester.pumpWidget(
-        CupertinoApp(
-          builder: (_, child) => AuthScope(store: auth, child: child!),
-          home: AdminEnvironmentReportsScreen(store: store),
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(find.textContaining('Tên riêng người gửi'), findsWidgets);
-      await tester.tap(find.text('Duyệt phản ánh'));
-      await tester.pumpAndSettle();
-      expect(approved, false);
-      await tester.tap(find.text('Xác nhận'));
-      await tester.pumpAndSettle();
-      expect(approved, true);
-      expect(refreshes, 1);
-      expect(
-        store.publicReports.values.single.single.authorName,
-        'Người gửi ẩn danh',
-      );
-      expect(find.text('Duyệt phản ánh'), findsNothing);
-      await tester.pumpWidget(const SizedBox());
-      store.dispose();
-      auth.dispose();
-      api.close();
-    },
-  );
-
-  testWidgets('moderator must explain requests for more evidence', (
-    tester,
-  ) async {
-    String? feedback;
-    final api = BackendApi(
-      client: MockClient((request) async {
-        if (request.url.path == '/auth/login') {
-          return reply({
-            'token': 'admin',
-            'user': {
-              'id': 'admin',
-              'name': 'Quản trị',
-              'phone': '0900000000',
-              'role': 'admin',
-            },
-          });
-        }
-        if (request.url.path == '/admin/environment-review') {
-          final body = jsonDecode(request.body) as Map;
-          feedback = body['feedback'] as String;
-          expect(body['action'], 'needsEvidence');
-          return reply({'ok': true});
-        }
-        if (request.url.path == '/admin/environment-reports') {
-          return reply({
-            'reports': [
-              reportJson(
-                status: feedback == null ? 'pending' : 'needsEvidence',
-              ),
-            ],
-          });
-        }
-        return reply({'reports': []});
-      }),
-    );
-    final auth = AuthStore(api);
-    await auth.login('0900000000', 'password123');
-    final store = EnvironmentStore(api)..setSession('admin');
-    await tester.pumpWidget(
-      CupertinoApp(
-        builder: (_, child) => AuthScope(store: auth, child: child!),
-        home: AdminEnvironmentReportsScreen(store: store),
-      ),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Yêu cầu bổ sung'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Xác nhận'));
-    await tester.pumpAndSettle();
-    expect(feedback, isNull);
-    expect(find.text('Vui lòng ghi rõ lý do.'), findsOneWidget);
-    await tester.enterText(find.byType(AppFormField), 'Bổ sung ảnh thực tế');
-    await tester.tap(find.text('Xác nhận'));
-    await tester.pumpAndSettle();
-    expect(feedback, 'Bổ sung ảnh thực tế');
-    await tester.pumpWidget(const SizedBox());
-    store.dispose();
-    auth.dispose();
-    api.close();
-  });
 
   testWidgets(
     'public section shows approved text and anonymous name without private evidence',

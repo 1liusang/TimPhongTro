@@ -79,7 +79,7 @@ class _AppointmentBookingScreenState extends State<AppointmentBookingScreen> {
 
     AppMessenger.of(context).showSnackBar(
       const AppNotice(
-        backgroundColor: Color(0xFF2E7D32),
+        backgroundColor: AppColors.pine,
         content: Text('Đã gửi yêu cầu xem phòng! Trạng thái: Chờ xác nhận'),
       ),
     );

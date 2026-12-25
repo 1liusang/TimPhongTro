@@ -94,7 +94,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   width: 7,
                   height: 7,
                   decoration: const BoxDecoration(
-                    color: Color(0xFF4CAF50),
+                    color: AppColors.pine,
                     shape: BoxShape.circle,
                   ),
                 ),

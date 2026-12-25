@@ -10,7 +10,6 @@ import '../../models/appointment.dart';
 import 'appointments_screen.dart';
 import 'chat_screen.dart';
 import '../auth_scope.dart';
-import 'admin_review_screen.dart';
 import '../interaction_scope.dart';
 import 'interaction_screens.dart';
 import 'roommate_screens.dart';
@@ -22,9 +21,10 @@ import 'preferences_screens.dart';
 import 'chat_report_screens.dart';
 import 'profile_screens.dart';
 import '../widgets/profile_avatar.dart';
+import '../widgets/brand_mark.dart';
+import 'search_area_screen.dart';
+import 'map_screen.dart';
 import 'account_screens.dart';
-import 'catalog_admin_screens.dart';
-import 'statistics_screen.dart';
 
 class SavedScreen extends StatefulWidget {
   const SavedScreen({super.key, required this.store, required this.onExplore});
@@ -90,12 +90,7 @@ class _SavedScreenState extends State<SavedScreen> {
                 if (entry.room case final room?)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 16),
-                    child: SizedBox(
-                      height:
-                          350 +
-                          (MediaQuery.textScalerOf(context).scale(16) - 16) * 5,
-                      child: FeaturedRoomCard(room: room, store: store),
-                    ),
+                    child: FeaturedRoomCard(room: room, store: store),
                   )
                 else
                   AppCard(
@@ -194,58 +189,66 @@ class ProfileScreen extends StatelessWidget {
       return ListView(
         padding: AppLayout.pageInsets(context),
         children: [
-          const AppScreenTitle(
-            'Cá nhân',
-            description: 'Tài khoản và hoạt động tìm phòng của bạn',
+          const AppScreenTitle('Cá nhân'),
+          const SizedBox(height: 24),
+          const Row(
+            children: [
+              BrandMark(size: 38),
+              SizedBox(width: 10),
+              Flexible(child: Text('Trọ Tốt', style: AppType.sectionTitle)),
+            ],
           ),
-          const SizedBox(height: AppLayout.sectionGap),
-          AppEmptyState(
-            icon: AppIcons.personOutlineRounded,
-            title: 'Đăng nhập để quản lý tin và lịch hẹn',
-            message: 'Lưu những phòng bạn thích, theo dõi lịch xem và tiếp tục trò chuyện ở cùng một nơi.',
-            action: AppButton(
-              onPressed: () => AuthScope.require(context),
-              child: const Text('Đăng nhập / Đăng ký'),
-            ),
+          const SizedBox(height: 22),
+          const Text('Lưu lại phòng bạn thích', style: AppType.itemTitle),
+          const SizedBox(height: 6),
+          const Text(
+            'Đăng nhập để xem lại phòng, nhắn tin hoặc hẹn xem với người đăng.',
+            style: AppType.body,
+          ),
+          const SizedBox(height: 20),
+          AppButton(
+            onPressed: () => AuthScope.require(context),
+            child: const Text('Đăng nhập / Đăng ký'),
           ),
           if (auth.error != null)
             Padding(
               padding: const EdgeInsets.only(top: 12),
               child: Text(
                 auth.error!,
-                style: const TextStyle(color: AppPalette.redAccent),
+                style: const TextStyle(color: AppColors.danger),
               ),
             ),
-          const SizedBox(height: 12),
           AppTextButton(
             onPressed: onExplore,
             child: const Text('Tiếp tục khám phá phòng'),
           ),
-          const SizedBox(height: AppLayout.sectionGap),
-          const Text('Hoạt động của bạn', style: AppType.sectionTitle),
-          const SizedBox(height: 14),
-          const AppCard(
+          const SizedBox(height: 25),
+          const Text('Tìm phòng', style: AppType.sectionTitle),
+          const SizedBox(height: 12),
+          AppCard(
             child: Column(
               children: [
                 AppListRow(
-                  leading: Icon(CupertinoIcons.heart),
-                  title: Text('Phòng đã lưu'),
-                  subtitle: Text('Xem lại và so sánh những nơi bạn quan tâm'),
-                  trailing: Icon(CupertinoIcons.lock, size: 18),
+                  leading: const Icon(CupertinoIcons.location),
+                  title: const Text('Khu vực tìm kiếm'),
+                  subtitle: Text(s.searchPlace.name),
+                  trailing: const Icon(CupertinoIcons.chevron_right, size: 16),
+                  onTap: () => Navigator.push(
+                    context,
+                    CupertinoPageRoute(
+                      builder: (_) => SearchAreaScreen(store: s),
+                    ),
+                  ),
                 ),
-                AppDivider(height: 1),
+                const AppDivider(height: 1),
                 AppListRow(
-                  leading: Icon(CupertinoIcons.calendar),
-                  title: Text('Lịch hẹn xem phòng'),
-                  subtitle: Text('Theo dõi thời gian hẹn với người đăng'),
-                  trailing: Icon(CupertinoIcons.lock, size: 18),
-                ),
-                AppDivider(height: 1),
-                AppListRow(
-                  leading: Icon(CupertinoIcons.chat_bubble),
-                  title: Text('Tin nhắn của bạn'),
-                  subtitle: Text('Giữ các trao đổi về phòng trong một chỗ'),
-                  trailing: Icon(CupertinoIcons.lock, size: 18),
+                  leading: const Icon(AppIcons.mapOutlined),
+                  title: const Text('Bản đồ phòng trọ'),
+                  trailing: const Icon(CupertinoIcons.chevron_right, size: 16),
+                  onTap: () => Navigator.push(
+                    context,
+                    CupertinoPageRoute(builder: (_) => RoomMapScreen(store: s)),
+                  ),
                 ),
               ],
             ),
@@ -262,314 +265,254 @@ class ProfileScreen extends StatelessWidget {
                 .where((a) => a.status == AppointmentStatus.pending)
                 .length;
 
+        final activity = <(IconData, String, String?, VoidCallback?)>[
+          (
+            AppIcons.homeWorkOutlined,
+            'Tin đã đăng',
+            null,
+            () => Navigator.push(
+              context,
+              CupertinoPageRoute(
+                builder: (_) => MyListingsScreen(store: listingStore),
+              ),
+            ),
+          ),
+          (
+            AppIcons.calendarTodayOutlined,
+            'Lịch hẹn của tôi',
+            pendingApts > 0 ? '$pendingApts chờ' : null,
+            () => Navigator.push(
+              context,
+              CupertinoPageRoute(
+                builder: (_) => remote == null
+                    ? AppointmentsScreen(store: s)
+                    : RemoteAppointmentsScreen(store: remote),
+              ),
+            ),
+          ),
+          (
+            AppIcons.peopleOutline,
+            'Yêu cầu ở ghép',
+            remote != null && remote.pendingRoommates > 0
+                ? '${remote.pendingRoommates} chờ'
+                : null,
+            remote == null
+                ? null
+                : () => Navigator.push(
+                    context,
+                    CupertinoPageRoute(
+                      builder: (_) => RoommateRequestsScreen(store: remote),
+                    ),
+                  ),
+          ),
+        ];
+        final settings = <(IconData, String, String?, VoidCallback?)>[
+          (
+            AppIcons.manageAccountsOutlined,
+            'Sửa hồ sơ công khai',
+            null,
+            remote == null
+                ? null
+                : () => Navigator.push(
+                    context,
+                    CupertinoPageRoute(
+                      builder: (_) => EditPublicProfileScreen(store: remote),
+                    ),
+                  ),
+          ),
+          (
+            AppIcons.searchOutlined,
+            'Nhu cầu tìm phòng',
+            null,
+            preferences == null
+                ? null
+                : () async {
+                    final saved = await Navigator.push<bool>(
+                      context,
+                      CupertinoPageRoute(
+                        builder: (_) =>
+                            SearchPreferencesScreen(store: preferences),
+                      ),
+                    );
+                    if (saved == true && context.mounted) onExplore?.call();
+                  },
+          ),
+          (
+            AppIcons.notificationsNoneOutlined,
+            'Cài đặt thông báo',
+            null,
+            auth == null
+                ? null
+                : () => Navigator.push(
+                    context,
+                    CupertinoPageRoute(
+                      builder: (_) =>
+                          NotificationPreferencesScreen(api: auth.api),
+                    ),
+                  ),
+          ),
+          if (auth != null)
+            (
+              AppIcons.factCheckOutlined,
+              'Tình trạng tài khoản',
+              null,
+              () => Navigator.push(
+                context,
+                CupertinoPageRoute(
+                  builder: (_) => AccountStatusScreen(api: auth.api),
+                ),
+              ),
+            ),
+          if (auth != null)
+            (
+              AppIcons.privacyTipOutlined,
+              'Quyền riêng tư',
+              null,
+              () => Navigator.push(
+                context,
+                CupertinoPageRoute(
+                  builder: (_) => ProfilePrivacyScreen(api: auth.api, rooms: s),
+                ),
+              ),
+            ),
+        ];
+        final reports = <(IconData, String, String?, VoidCallback?)>[
+          if (auth != null)
+            (
+              AppIcons.flagOutlined,
+              'Báo cáo hội thoại của tôi',
+              null,
+              () => Navigator.push(
+                context,
+                CupertinoPageRoute(
+                  builder: (_) => ChatReportsScreen(api: auth.api),
+                ),
+              ),
+            ),
+          if (environment != null)
+            (
+              AppIcons.reportOutlined,
+              'Phản ánh của tôi',
+              null,
+              () => Navigator.push(
+                context,
+                CupertinoPageRoute(
+                  builder: (_) =>
+                      MyEnvironmentReportsScreen(store: environment, rooms: s),
+                ),
+              ),
+            ),
+        ];
         return ListView(
-          padding: AppLayout.pageInsets(context, bottom: 36),
+          key: const PageStorageKey('profile'),
+          padding: AppLayout.pageInsets(context),
           children: [
-            const _PageTitle('Cá nhân', 'Quản lý tài khoản của bạn'),
-            const SizedBox(height: 22),
-            Container(
-              padding: const EdgeInsets.all(17),
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(24),
-                boxShadow: AppShadows.card,
-              ),
-              child: Row(
-                children: [
-                  ProfileAvatar(data: user?.avatar ?? '', radius: 28),
-                  const SizedBox(width: 13),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          user?.name ?? 'Tài khoản',
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.text,
-                          ),
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          user?.phone ?? '',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w500,
-                            color: AppColors.muted,
-                          ),
-                        ),
-                      ],
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                const Text('Cá nhân', style: AppType.pageTitle),
+                if (auth != null)
+                  AppTextButton(
+                    onPressed: auth.busy
+                        ? null
+                        : () async {
+                            final ok = await auth.logout();
+                            if (!ok && context.mounted) {
+                              AppMessenger.of(context).showSnackBar(
+                                AppNotice(
+                                  content: Text(
+                                    auth.error ?? 'Không đăng xuất được.',
+                                  ),
+                                ),
+                              );
+                            }
+                          },
+                    child: const Text(
+                      'Đăng xuất',
+                      style: TextStyle(color: AppColors.accent),
                     ),
                   ),
-                ],
-              ),
+              ],
             ),
-            const SizedBox(height: 20),
-            if (user?.isAdmin == true)
-              AppListRow(
-                leading: const Icon(AppIcons.factCheckOutlined),
-                title: const Text('Quản trị • Duyệt tin đăng'),
-                trailing: const Icon(AppIcons.chevronRight),
-                onTap: () => Navigator.push(
-                  context,
-                  CupertinoPageRoute(
-                    builder: (_) => AdminReviewScreen(
-                      api: auth!.api,
-                      onChanged: () async {
-                        await listingStore.load();
-                        await s.loadPublicRooms();
-                      },
-                    ),
-                  ),
-                ),
-              ),
-            if (auth != null) ...[
-              const Text(
-                'Tài khoản thử nghiệm • xác minh bằng mã mô phỏng',
-                style: TextStyle(color: AppColors.muted, fontSize: 12),
-              ),
-              AppTextButton.icon(
-                onPressed: auth.busy
-                    ? null
-                    : () async {
-                        final ok = await auth.logout();
-                        if (!ok && context.mounted) {
-                          AppMessenger.of(context).showSnackBar(
-                            AppNotice(
-                              content: Text(
-                                auth.error ?? 'Không đăng xuất được.',
-                              ),
-                            ),
-                          );
-                        }
-                      },
-                icon: const Icon(AppIcons.logout),
-                label: const Text('Đăng xuất'),
-              ),
-            ],
-            ...[
-              if (auth != null && user?.isAdmin == true)
-                (
-                  AppIcons.categoryOutlined,
-                  'Quản trị • Danh mục',
-                  null,
-                  () => Navigator.push(
-                    context,
-                    CupertinoPageRoute(
-                      builder: (_) => AdminCatalogScreen(api: auth.api),
-                    ),
-                  ),
-                ),
-              if (auth != null && user?.isAdmin == true)
-                (
-                  AppIcons.barChartOutlined,
-                  'Quản trị • Thống kê',
-                  null,
-                  () => Navigator.push(
-                    context,
-                    CupertinoPageRoute(
-                      builder: (_) => AdminStatisticsScreen(api: auth.api),
-                    ),
-                  ),
-                ),
-              if (auth != null)
-                (
-                  AppIcons.factCheckOutlined,
-                  'Tình trạng tài khoản',
-                  null,
-                  () => Navigator.push(
-                    context,
-                    CupertinoPageRoute(
-                      builder: (_) => AccountStatusScreen(api: auth.api),
-                    ),
-                  ),
-                ),
-              if (auth != null && user?.isAdmin == true)
-                (
-                  AppIcons.manageAccountsOutlined,
-                  'Quản trị • Tài khoản',
-                  null,
-                  () => Navigator.push(
-                    context,
-                    CupertinoPageRoute(
-                      builder: (_) =>
-                          AdminAccountsScreen(api: auth.api, rooms: s),
-                    ),
-                  ),
-                ),
-              if (auth != null)
-                (
-                  AppIcons.privacyTipOutlined,
-                  'Quyền riêng tư',
-                  null,
-                  () => Navigator.push(
-                    context,
-                    CupertinoPageRoute(
-                      builder: (_) =>
-                          ProfilePrivacyScreen(api: auth.api, rooms: s),
-                    ),
-                  ),
-                ),
-              if (auth != null)
-                (
-                  AppIcons.flagOutlined,
-                  'Báo cáo hội thoại của tôi',
-                  null,
-                  () => Navigator.push(
-                    context,
-                    CupertinoPageRoute(
-                      builder: (_) => ChatReportsScreen(api: auth.api),
-                    ),
-                  ),
-                ),
-              if (auth != null && user?.isAdmin == true)
-                (
-                  AppIcons.adminPanelSettingsOutlined,
-                  'Quản trị • Báo cáo hội thoại',
-                  null,
-                  () => Navigator.push(
-                    context,
-                    CupertinoPageRoute(
-                      builder: (_) =>
-                          ChatReportsScreen(api: auth.api, admin: true),
-                    ),
-                  ),
-                ),
-              if (environment != null)
-                (
-                  AppIcons.reportOutlined,
-                  'Phản ánh của tôi',
-                  null,
-                  () => Navigator.push(
-                    context,
-                    CupertinoPageRoute(
-                      builder: (_) => MyEnvironmentReportsScreen(
-                        store: environment,
-                        rooms: s,
+            const SizedBox(height: 15),
+            Row(
+              children: [
+                ProfileAvatar(data: user?.avatar ?? '', radius: 32),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        user?.name ?? 'Tài khoản',
+                        style: AppType.sectionTitle,
                       ),
-                    ),
-                  ),
-                ),
-              if (environment != null && user?.isAdmin == true)
-                (
-                  AppIcons.factCheckOutlined,
-                  'Quản trị • Phản ánh môi trường',
-                  null,
-                  () => Navigator.push(
-                    context,
-                    CupertinoPageRoute(
-                      builder: (_) =>
-                          AdminEnvironmentReportsScreen(store: environment),
-                    ),
-                  ),
-                ),
-              (
-                AppIcons.manageAccountsOutlined,
-                'Sửa hồ sơ công khai',
-                null,
-                remote == null
-                    ? null
-                    : () => Navigator.push(
-                        context,
-                        CupertinoPageRoute(
-                          builder: (_) =>
-                              EditPublicProfileScreen(store: remote),
-                        ),
+                      const SizedBox(height: 5),
+                      Text(
+                        user?.phone ?? '',
+                        style: AppType.body.copyWith(color: AppColors.muted),
                       ),
-              ),
-              (
-                AppIcons.homeWorkOutlined,
-                'Tin đã đăng',
-                null,
-                () => Navigator.push(
-                  context,
-                  CupertinoPageRoute(
-                    builder: (_) => MyListingsScreen(store: listingStore),
+                    ],
                   ),
                 ),
-              ),
-              (
-                AppIcons.calendarTodayOutlined,
-                'Lịch hẹn của tôi',
-                pendingApts > 0 ? '$pendingApts chờ' : null,
-                () => Navigator.push(
-                  context,
-                  CupertinoPageRoute(
-                    builder: (_) => remote == null
-                        ? AppointmentsScreen(store: s)
-                        : RemoteAppointmentsScreen(store: remote),
-                  ),
-                ),
-              ),
-              (
-                AppIcons.peopleOutline,
-                'Yêu cầu ở ghép',
-                remote != null && remote.pendingRoommates > 0
-                    ? '${remote.pendingRoommates} chờ'
-                    : null,
-                remote == null
-                    ? null
-                    : () => Navigator.push(
-                        context,
-                        CupertinoPageRoute(
-                          builder: (_) => RoommateRequestsScreen(store: remote),
-                        ),
-                      ),
-              ),
-              (
-                AppIcons.searchOutlined,
-                'Nhu cầu tìm phòng',
-                null,
-                preferences == null
-                    ? null
-                    : () async {
-                        final saved = await Navigator.push<bool>(
-                          context,
-                          CupertinoPageRoute(
-                            builder: (_) =>
-                                SearchPreferencesScreen(store: preferences),
-                          ),
-                        );
-                        if (saved == true && context.mounted) onExplore?.call();
-                      },
-              ),
-              (
-                AppIcons.notificationsNoneOutlined,
-                'Cài đặt thông báo',
-                null,
-                auth == null
-                    ? null
-                    : () => Navigator.push(
-                        context,
-                        CupertinoPageRoute(
-                          builder: (_) =>
-                              NotificationPreferencesScreen(api: auth.api),
-                        ),
-                      ),
-              ),
-            ].map(
-              (item) => Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: AppCard(
-                  margin: EdgeInsets.zero,
-                  child: AppListRow(
-                    title: Text(
-                      item.$2,
-                      style: const TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                    trailing: item.$3 != null ? Text(item.$3!) : null,
-                    leading: Icon(item.$1, color: AppColors.accent),
-                    onTap: item.$4,
-                  ),
-                ),
-              ),
+              ],
             ),
+            _ProfileGroup(title: 'Hoạt động', links: activity),
+            _ProfileGroup(title: 'Tài khoản và cài đặt', links: settings),
+            _ProfileGroup(title: 'Phản ánh và hỗ trợ', links: reports),
           ],
         );
       },
+    );
+  }
+}
+
+class _ProfileGroup extends StatelessWidget {
+  const _ProfileGroup({required this.title, required this.links});
+  final String title;
+  final List<(IconData, String, String?, VoidCallback?)> links;
+  @override
+  Widget build(BuildContext context) {
+    final available = links.where((link) => link.$4 != null).toList();
+    if (available.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 25),
+        Text(title, style: AppType.itemTitle),
+        const SizedBox(height: 10),
+        AppPanel(
+          child: Column(
+            children: [
+              for (final (i, link) in available.indexed) ...[
+                if (i > 0)
+                  const Padding(
+                    padding: EdgeInsets.only(left: 53, right: 15),
+                    child: AppDivider(height: 1),
+                  ),
+                AppListRow(
+                  dense: true,
+                  leading: Icon(link.$1),
+                  title: Text(link.$2),
+                  onTap: link.$4,
+                  subtitle: link.$3 == null
+                      ? null
+                      : Text(
+                          link.$3!,
+                          style: const TextStyle(color: AppColors.accent),
+                        ),
+                  trailing: const Icon(
+                    CupertinoIcons.chevron_right,
+                    size: 16,
+                    color: AppColors.muted,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

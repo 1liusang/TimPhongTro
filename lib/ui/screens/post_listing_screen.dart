@@ -9,6 +9,7 @@ import '../../models/listing.dart';
 import '../../state/listing_store.dart';
 import '../design_system.dart';
 import '../widgets/room_type_picker.dart';
+import '../widgets/room_photo.dart';
 import 'location_picker_screen.dart';
 
 import 'package:flutter_map/flutter_map.dart';
@@ -472,7 +473,7 @@ class _PostListingScreenState extends State<PostListingScreen> {
           ),
           const SizedBox(height: 20),
           const Text(
-            'Tin được lưu theo tài khoản trên máy chủ. Sau khi được quản trị duyệt, tin mới xuất hiện trên bản đồ. Sửa và lưu tin đang hiển thị sẽ đưa tin về bản nháp để duyệt lại.',
+            'Tin xuất hiện trên bản đồ sau khi được duyệt. Khi bạn sửa và lưu một tin công khai, tin sẽ trở về bản nháp.',
           ),
         ];
     }
@@ -501,13 +502,14 @@ class _PostListingScreenState extends State<PostListingScreen> {
         ],
       ),
       body: ListView(
+        key: ValueKey(step),
         padding: const EdgeInsets.all(20),
         children: [
           if (listing.reviewReason.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(bottom: 16),
               child: Text(
-                'Quản trị yêu cầu sửa: ${listing.reviewReason}',
+                'Nội dung cần sửa: ${listing.reviewReason}',
                 style: TextStyle(color: AppTheme.of(context).colorScheme.error),
               ),
             ),
@@ -519,7 +521,24 @@ class _PostListingScreenState extends State<PostListingScreen> {
             ),
           ),
           const SizedBox(height: 8),
-          AppLoading(value: (step + 1) / 4),
+          Row(
+            children: [
+              for (int i = 0; i < 4; i++)
+                Expanded(
+                  child: AnimatedContainer(
+                    margin: EdgeInsets.only(right: i < 3 ? 6 : 0),
+                    duration: MediaQuery.disableAnimationsOf(context)
+                        ? Duration.zero
+                        : const Duration(milliseconds: 200),
+                    height: 5,
+                    decoration: BoxDecoration(
+                      color: i <= step ? AppColors.pine : AppColors.border,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ),
+                ),
+            ],
+          ),
           const SizedBox(height: 20),
           Text(
             [
@@ -528,7 +547,7 @@ class _PostListingScreenState extends State<PostListingScreen> {
               'Ảnh và mô tả',
               'Liên hệ và xem trước',
             ][step],
-            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+            style: AppType.sectionTitle,
           ),
           const SizedBox(height: 20),
           ...content,
@@ -827,13 +846,53 @@ class ListingList extends StatelessWidget {
                 message: 'Chuẩn bị ảnh, vị trí và thông tin phòng để bắt đầu.',
               ),
             ),
+          if (items.isNotEmpty) const SizedBox(height: 20),
           ...items.map(
             (item) => AppCard(
               child: AppListRow(
                 contentPadding: const EdgeInsets.all(16),
-                title: Text(item.title),
-                subtitle: Text(
-                  '${item.status.label} • ${item.shared ? 'Ở ghép' : 'Cho thuê'}\n${item.value('address')}${item.reviewReason.isEmpty ? '' : '\nLý do cần sửa: ${item.reviewReason}'}',
+                leading:
+                    item.photos.isEmpty ||
+                        MediaQuery.sizeOf(context).width < 370
+                    ? null
+                    : ClipRRect(
+                        borderRadius: BorderRadius.circular(10),
+                        child: SizedBox(
+                          width: 64,
+                          height: 76,
+                          child: RoomPhoto(
+                            roomId: item.id,
+                            photos: item.photos,
+                          ),
+                        ),
+                      ),
+                title: Text(
+                  item.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                subtitle: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${item.status.label} · ${item.shared ? 'Ở ghép' : 'Cho thuê'}',
+                      style: AppType.label.copyWith(
+                        color: switch (item.status) {
+                          ListingStatus.approved => AppColors.pine,
+                          ListingStatus.changesRequested => AppColors.danger,
+                          _ => AppColors.muted,
+                        },
+                      ),
+                    ),
+                    if (item.value('address').isNotEmpty)
+                      Text(
+                        item.value('address'),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    if (item.reviewReason.isNotEmpty)
+                      Text('Lý do cần sửa: ${item.reviewReason}'),
+                  ],
                 ),
                 isThreeLine: true,
                 trailing: AppMenu<String>(

@@ -76,8 +76,7 @@ Chạy lại `adb reverse` sau khi khởi động lại máy ảo.
 
 ## Quản trị duyệt tin
 
-Mở [Tin đăng](http://localhost:8080/#inventory) trên máy tính hoặc **Cá nhân → Quản trị • Duyệt tin đăng** trong ứng dụng.
-Tài khoản thường không thấy mục này và backend từ chối mọi yêu cầu duyệt của tài khoản thường.
+Đăng nhập [Tin đăng trên dashboard](http://localhost:8080/#inventory) để duyệt tin. Ứng dụng di động chỉ có các chức năng của người tìm phòng và người đăng tin, kể cả khi đăng nhập bằng tài khoản có quyền quản trị.
 
 Khi dùng Docker, chạy công cụ quản trị trong container để thao tác đúng cơ sở dữ liệu.
 Chọn một trong hai lệnh dưới đây để tạo tài khoản demo hoặc cấp quyền cho tài khoản đã đăng ký.
@@ -104,7 +103,7 @@ Hoặc đăng ký một tài khoản thông thường trong ứng dụng, sau đ
 rtk proxy python backend/manage.py grant-admin --phone 0912345678
 ```
 
-Thay số điện thoại bằng tài khoản muốn cấp quyền; đăng xuất và đăng nhập lại để hiện mục quản trị.
+Thay số điện thoại bằng tài khoản muốn cấp quyền và đăng nhập lại trên dashboard.
 Không có API cho người đăng tự cấp quyền quản trị.
 
 ### API của dashboard
@@ -150,9 +149,9 @@ Thống kê: `GET /admin/statistics?days=7|30|90`, chỉ quản trị viên đư
 Kết quả gồm tổng số hiện tại, phân bố trạng thái, hoạt động theo thời điểm tạo và chuỗi ngày UTC có điền số 0 cho ngày trống. Dashboard thêm `tz=vn` để nhóm theo ngày ở Việt Nam.
 Không gán ngày tham gia cho tài khoản chưa có dữ liệu, không trả nội dung chat hoặc liên hệ cá nhân.
 Tin đang công khai chỉ gồm tin đã duyệt của tài khoản hoạt động; số cuộc trò chuyện tính theo từng tin và cặp tài khoản.
-Các ghi chú cũ về chưa có quản lý danh mục/thống kê không còn áp dụng cho bản Flutter hiện tại.
+Flutter đọc danh mục đang dùng qua `GET /catalog`. Quản lý danh mục và xem thống kê ở dashboard.
 
-Quản trị tài khoản đã triển khai trong Flutter và API:
+Dashboard sử dụng các API quản trị tài khoản sau.
 `GET /admin/accounts?q=...&status=all|active|locked&offset=0` tìm tài khoản, mỗi trang tối đa 30 mục;
 `GET /admin/accounts/{userId}` trả chi tiết và lịch sử xử lý.
 `POST /admin/accounts/{userId}` nhận `action=warn|lock|unlock`, `reason`, `revision`, `clientId`.
@@ -163,7 +162,7 @@ mở khóa yêu cầu đăng nhập mới và chỉ cho tin đã duyệt đang h
 `GET /account-status` chỉ trả tình trạng và lịch sử của chính người đăng nhập.
 Thông báo quản trị tài khoản luôn được lưu; lịch sử chat/lịch hẹn cũ không bị xóa khi khóa.
 CLI `grant-admin` từ chối tài khoản đang khóa; cần mở khóa trước khi cấp quyền.
-Các ghi chú cũ về chưa có quản lý tài khoản toàn hệ thống không còn áp dụng cho bản Flutter hiện tại.
+Trong ứng dụng, **Cá nhân → Tình trạng tài khoản** hiển thị lịch sử xử lý của chính người dùng.
 
 Hồ sơ và quyền riêng tư đã bổ sung:
 `GET/PUT /profile` cho chủ tài khoản chỉnh tên, trường, giới thiệu, ảnh đại diện; PUT yêu cầu `revision` từ lần đọc.
@@ -208,7 +207,7 @@ Lưu phòng theo tài khoản và thay đổi mốc trường/khu vực cũng đ
 - Ảnh, giá, tiện nghi, chi phí và tọa độ được lấy từ tin của người đăng. Số điện thoại chỉ có trong dữ liệu công khai nếu người đăng cho phép; ghi chú riêng không được công khai.
 - Khoảng cách hiện là đường thẳng tới mốc cố định Bình Thạnh, có nhãn rõ ràng; chưa có danh mục trường để đổi mốc.
 - Chat và lịch hẹn đã lưu theo tài khoản trên backend; đổi tài khoản chỉ xóa bộ nhớ đệm, dữ liệu đã gửi vẫn ở SQLite. Lưu phòng vẫn đang ở bộ nhớ ứng dụng.
-- Dashboard và ứng dụng Flutter dùng chung quyền quản trị và trạng thái kiểm duyệt. SMS vẫn được mô phỏng.
+- Dashboard quản lý các quyết định duyệt. Flutter nhận kết quả và phản hồi của từng tin. SMS vẫn được mô phỏng.
 - Cấu hình HTTP loopback chỉ áp dụng bản Android debug. Chưa cấu hình máy chủ HTTPS để phát hành.
 
 Đây là máy chủ phát triển có mã xác minh mô phỏng. Cần thay cơ chế gửi SMS và triển khai máy chủ HTTPS phù hợp trước khi dùng với người dùng thật.
@@ -264,7 +263,7 @@ Các thông tin tên/trường/giới thiệu là người dùng tự cung cấp
 2. Chọn một hoặc nhiều nhóm: an ninh, ngập úng, vệ sinh, tiếng ồn, hạ tầng, minh bạch chi phí; chọn mức Cảnh báo nhẹ / Đáng lưu ý / Nghiêm trọng.
 3. Ghi thời gian nếu có và mô tả thực tế 20–500 ký tự. Đính kèm tối đa 5 tệp JPEG/PNG hoặc MP4, tổng dữ liệu không quá 3 MB.
 4. Chọn ẩn danh hoặc công khai tên, xem lại rồi xác nhận gửi. Phản ánh chuyển sang Chờ duyệt.
-5. Quản trị mở Cá nhân → Quản trị • Phản ánh môi trường. Có thể xem ảnh/video, duyệt, yêu cầu bổ sung hoặc từ chối. Lý do bắt buộc với yêu cầu bổ sung/từ chối/gỡ công khai.
+5. Quản trị viên mở [Phản ánh trên dashboard](http://localhost:8080/#environment) để xem ảnh hoặc video, duyệt, yêu cầu bổ sung hoặc từ chối. Cần nêu lý do khi yêu cầu bổ sung, từ chối hoặc gỡ công khai.
 6. Người gửi theo dõi tại Phản ánh của tôi, đọc lý do, bổ sung nội dung/minh chứng và gửi lại. Minh chứng cũ có thể được giữ nguyên hoặc bỏ bớt.
 7. Sau duyệt, cộng đồng xem nội dung ở chi tiết phòng; bản đồ có dấu cảnh báo ở ghim/cụm phòng. Kéo tải lại trang chủ để cập nhật dữ liệu sau quyết định của quản trị.
 8. Quản trị có thể gỡ nội dung đã duyệt hoặc yêu cầu thêm minh chứng. Nội dung sẽ rời dữ liệu công khai và cảnh báo được tính lại, không cần xóa lịch sử phản ánh.

@@ -17,7 +17,14 @@ docker compose ps
 
 Lượt đầu tiên chạy ở phút kế tiếp khi chưa có lịch sử. Đặt `CHOTOT_PUBLISH=false` trong `.env` trước khi khởi động nếu muốn duyệt thủ công. Xem kết quả bằng `docker compose logs --tail 50 cron`. Dừng cả ba dịch vụ bằng `docker compose stop` để giữ dữ liệu trong volume `trotot_data`.
 
-Ứng dụng tìm phòng chạy trên di động. Cổng 8080 dành cho quản trị.
+Ứng dụng di động dành cho người tìm phòng và người đăng tin. Mọi tài khoản đều dùng cùng giao diện trên điện thoại. Các thao tác quản trị chỉ có trên dashboard tại cổng 8080.
+
+## Ứng dụng di động
+
+- Chạm tên địa điểm để đổi mốc hoặc bán kính. Ô tìm kiếm hỗ trợ tiếng Việt có dấu và không dấu. Bộ lọc cho xem số phòng phù hợp trước khi áp dụng.
+- Chọn **Bản đồ khu vực** để xem giá và cụm phòng. Chạm cụm để phóng to hoặc chọn từng tin nếu nhiều phòng trùng vị trí.
+- Mở ảnh trong chi tiết phòng để phóng to. Tin nhập có liên kết đến nguồn. Tin thành viên hỗ trợ nhắn tin và đặt lịch xem.
+- Dùng **Đã lưu**, **Đăng tin**, **Tin nhắn** và **Cá nhân** để xem lại phòng, quản lý tin của mình, lịch hẹn, yêu cầu ở ghép, hồ sơ, cài đặt và phản ánh.
 
 ## Dùng dashboard
 

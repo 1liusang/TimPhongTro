@@ -1,4 +1,5 @@
 import '../kit.dart';
+import '../design_system.dart';
 
 import '../../models/search_place.dart';
 import '../../services/place_search.dart';
@@ -49,6 +50,7 @@ class _SearchAreaScreenState extends State<SearchAreaScreen> {
       setState(() => error = 'Nhập ít nhất 2 ký tự để tìm địa điểm.');
       return;
     }
+    FocusScope.of(context).unfocus();
     query.text = term;
     final currentRequest = ++requestId;
     setState(() {
@@ -124,13 +126,26 @@ class _SearchAreaScreenState extends State<SearchAreaScreen> {
   }
 
   Widget placeTile(SearchPlace place) => AppListRow(
-    leading: const Icon(AppIcons.locationOnOutlined),
+    leading: const Icon(CupertinoIcons.placemark),
     title: Text(place.name),
     subtitle: Text(place.address),
     trailing: selected.point == place.point && selected.name == place.name
-        ? const Icon(AppIcons.checkCircle)
+        ? const Icon(
+            CupertinoIcons.check_mark_circled_solid,
+            color: AppColors.pine,
+          )
         : null,
-    onTap: () => setState(() => selected = place),
+    onTap: () {
+      FocusScope.of(context).unfocus();
+      setState(() {
+        selected = place;
+        results = [];
+        searched = false;
+        error = null;
+        requestId++;
+        loading = false;
+      });
+    },
   );
 
   @override
@@ -163,6 +178,19 @@ class _SearchAreaScreenState extends State<SearchAreaScreen> {
               ),
             ),
           ),
+          if (loading) const AppLoading(),
+          if (error != null) ...[
+            Text(error!),
+            AppTextButton(
+              onPressed: () => search(),
+              child: const Text('Thử lại'),
+            ),
+          ],
+          if (searched && !loading && error == null && results.isEmpty)
+            const Text(
+              'Chưa tìm thấy địa điểm. Thử thêm tên thành phố hoặc chọn trên bản đồ.',
+            ),
+          ...results.map(placeTile),
           AppListRow(
             leading: locating
                 ? const SizedBox(
@@ -179,17 +207,16 @@ class _SearchAreaScreenState extends State<SearchAreaScreen> {
             title: const Text('Chọn mốc trên bản đồ'),
             onTap: pickOnMap,
           ),
-          const Text(
-            'Mốc đang chọn',
-            style: TextStyle(fontWeight: FontWeight.bold),
-          ),
-          placeTile(selected),
-          const Text(
-            'Bán kính tìm kiếm',
-            style: TextStyle(fontWeight: FontWeight.bold),
-          ),
+          const SizedBox(height: 16),
+          const Text('Mốc đang chọn', style: AppType.itemTitle),
+          const SizedBox(height: 10),
+          AppPanel(color: AppColors.softGreen, child: placeTile(selected)),
+          const SizedBox(height: 20),
+          const Text('Bán kính tìm kiếm', style: AppType.itemTitle),
+          const SizedBox(height: 10),
           Wrap(
             spacing: 8,
+            runSpacing: 8,
             children: [
               for (final value in [1.0, 3.0, 5.0])
                 AppChip(
@@ -224,19 +251,6 @@ class _SearchAreaScreenState extends State<SearchAreaScreen> {
               },
             ),
           const SizedBox(height: 16),
-          if (loading) const AppLoading(),
-          if (error != null) ...[
-            Text(error!),
-            AppTextButton(
-              onPressed: () => search(),
-              child: const Text('Thử lại'),
-            ),
-          ],
-          if (searched && !loading && error == null && results.isEmpty)
-            const Text(
-              'Chưa tìm thấy địa điểm. Thử thêm tên thành phố hoặc chọn trên bản đồ.',
-            ),
-          ...results.map(placeTile),
           const CatalogRefreshAction(),
           if (catalogEntries(context, 'schools').any(
             (e) => '${e.label} ${e.address}'.toLowerCase().contains(

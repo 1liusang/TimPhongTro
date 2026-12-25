@@ -10,6 +10,42 @@ import 'support/authenticated_app.dart';
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
+  testWidgets(
+    'previewing price filters leaves the list untouched until confirmed',
+    (tester) async {
+      usePhoneViewport(tester);
+      final rooms = RoomStore();
+      await tester.pumpWidget(TroTotApp(roomStore: rooms));
+      await tester.pumpAndSettle();
+      for (final commit in [false, true]) {
+        await tester.tap(find.byTooltip('Bộ lọc'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('≤ 2,5 triệu'));
+        await tester.pumpAndSettle();
+        expect(rooms.maxPriceMillions, isNull);
+        final count = rooms
+            .matchingRooms(
+              type: 'Tất cả',
+              maxPrice: 2.5,
+              maxDistance: null,
+              amenities: {},
+            )
+            .length;
+        expect(
+          find.text('$count phòng phù hợp với lựa chọn này'),
+          findsOneWidget,
+        );
+        if (commit) {
+          await tester.tap(find.text('Áp dụng'));
+        } else {
+          await tester.binding.handlePopRoute();
+        }
+        await tester.pumpAndSettle();
+        expect(rooms.maxPriceMillions, commit ? 2.5 : null);
+      }
+    },
+  );
+
   testWidgets('shows the home map and room list', (tester) async {
     usePhoneViewport(tester);
     await tester.pumpWidget(TroTotApp(roomStore: RoomStore()));
@@ -64,7 +100,7 @@ void main() {
       250,
       scrollable: find.byType(Scrollable).first,
     );
-    await tester.tap(find.text('Mở rộng'));
+    await tester.tap(find.text('Bản đồ khu vực'));
     await tester.pumpAndSettle();
 
     expect(find.text('Bản đồ phòng trọ'), findsOneWidget);

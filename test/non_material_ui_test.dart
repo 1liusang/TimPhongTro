@@ -83,6 +83,14 @@ void main() {
             .whereType<File>()
             .where((f) => f.path.endsWith('.dart'))) {
       final source = file.readAsStringSync();
+      expect(source, isNot(contains('/admin/')), reason: file.path);
+      expect(source, isNot(contains('isAdmin')), reason: file.path);
+      expect(source, isNot(contains('Quản trị •')), reason: file.path);
+      expect(
+        source,
+        isNot(contains('package:flutter/src/material/')),
+        reason: file.path,
+      );
       expect(
         source.contains('package:flutter/material.dart'),
         isFalse,
@@ -191,7 +199,7 @@ void main() {
       expect(selected, isTrue);
       expect(tester.takeException(), isNull);
       expectNoMaterial();
-      expect(AppColors.background, const Color(0xFFF0F2EA));
+      expect(AppColors.background, const Color(0xFFFAF9F6));
     },
   );
 }

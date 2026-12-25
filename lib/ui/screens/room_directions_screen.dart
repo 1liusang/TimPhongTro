@@ -153,80 +153,88 @@ class _RoomDirectionsScreenState extends State<RoomDirectionsScreen> {
             onPressed: _route == null ? null : _fitRoute,
             child: const Icon(
               AppIcons.fitScreenRounded,
-              color: AppColors.accent,
+              color: AppColors.surface,
             ),
           ),
         ),
         Positioned(
           left: 16,
           right: 16,
-          bottom: 20,
+          bottom: 58,
           child: Container(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(context).height * .38,
+            ),
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
               color: AppColors.surface,
               borderRadius: BorderRadius.circular(AppRadii.card),
               boxShadow: AppShadows.card,
             ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  widget.room.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                if (_loading)
-                  const Row(
-                    children: [
-                      SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: AppSpinner(strokeWidth: 2),
-                      ),
-                      SizedBox(width: 10),
-                      Expanded(
-                        child: Text('Đang tìm đường từ vị trí hiện tại...'),
-                      ),
-                    ],
-                  )
-                else if (_error != null) ...[
-                  Text(_error!, style: const TextStyle(color: AppColors.muted)),
-                  AppTextButton.icon(
-                    onPressed: _loadRoute,
-                    icon: const Icon(AppIcons.refreshRounded),
-                    label: const Text('Thử lại'),
-                  ),
-                ] else if (_route != null) ...[
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                   Text(
-                    '${_distanceLabel(_route!.distanceMeters)} · '
-                    'khoảng ${math.max(1, (_route!.durationSeconds / 60).ceil())} phút đi ô tô',
+                    widget.room.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      color: AppColors.accent,
+                      fontSize: 17,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
-                  const SizedBox(height: 5),
-                  const Text(
-                    'Tuyến đường tham khảo · OSRM / OpenStreetMap',
-                    style: TextStyle(color: AppColors.muted, fontSize: 11),
-                  ),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: AppTextButton.icon(
-                      onPressed: _loadRoute,
-                      icon: const Icon(AppIcons.myLocationRounded, size: 18),
-                      label: const Text('Cập nhật vị trí'),
+                  const SizedBox(height: 8),
+                  if (_loading)
+                    const Row(
+                      children: [
+                        SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: AppSpinner(strokeWidth: 2),
+                        ),
+                        SizedBox(width: 10),
+                        Expanded(
+                          child: Text('Đang tìm đường từ vị trí hiện tại...'),
+                        ),
+                      ],
+                    )
+                  else if (_error != null) ...[
+                    Text(
+                      _error!,
+                      style: const TextStyle(color: AppColors.muted),
                     ),
-                  ),
+                    AppTextButton.icon(
+                      onPressed: _loadRoute,
+                      icon: const Icon(AppIcons.refreshRounded),
+                      label: const Text('Thử lại'),
+                    ),
+                  ] else if (_route != null) ...[
+                    Text(
+                      '${_distanceLabel(_route!.distanceMeters)} · '
+                      'khoảng ${math.max(1, (_route!.durationSeconds / 60).ceil())} phút đi ô tô',
+                      style: const TextStyle(
+                        color: AppColors.accent,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    const Text(
+                      'Tuyến đường tham khảo · OSRM / OpenStreetMap',
+                      style: TextStyle(color: AppColors.muted, fontSize: 11),
+                    ),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: AppTextButton.icon(
+                        onPressed: _loadRoute,
+                        icon: const Icon(AppIcons.myLocationRounded, size: 18),
+                        label: const Text('Cập nhật vị trí'),
+                      ),
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         ),

@@ -3,11 +3,9 @@ import 'dart:convert';
 import '../kit.dart';
 
 import '../../models/interactions.dart';
-import '../../models/chat_report.dart';
 import '../../services/auth_repository.dart';
 import '../../state/chat_safety_store.dart';
 import '../auth_scope.dart';
-import 'account_screens.dart';
 
 const chatReportCategories = {
   'spam': 'Tin rác / quảng cáo',
@@ -290,9 +288,8 @@ class _ChatReportFormScreenState extends State<ChatReportFormScreen> {
 }
 
 class ChatReportsScreen extends StatefulWidget {
-  const ChatReportsScreen({super.key, required this.api, this.admin = false});
+  const ChatReportsScreen({super.key, required this.api});
   final BackendApi api;
-  final bool admin;
   @override
   State<ChatReportsScreen> createState() => _ChatReportsScreenState();
 }
@@ -303,7 +300,7 @@ class _ChatReportsScreenState extends State<ChatReportsScreen> {
   @override
   void initState() {
     super.initState();
-    store = ChatSafetyStore(widget.api, admin: widget.admin);
+    store = ChatSafetyStore(widget.api);
     store.load();
   }
 
@@ -324,23 +321,13 @@ class _ChatReportsScreenState extends State<ChatReportsScreen> {
             .where((r) => status == 'all' || r.status == status)
             .toList();
         return AppPage(
-          appBar: AppHeader(
-            title: Text(
-              widget.admin
-                  ? 'Quản trị • Báo cáo hội thoại'
-                  : 'Báo cáo hội thoại của tôi',
-            ),
-          ),
+          appBar: AppHeader(title: const Text('Báo cáo hội thoại của tôi')),
           body: AppRefresh(
             onRefresh: store.load,
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.all(20),
               children: [
-                if (widget.admin)
-                  const Text(
-                    'Chỉ xem các tin nhắn đã được người gửi chủ động chọn làm bằng chứng. Quyền quản trị không mở toàn bộ hội thoại.',
-                  ),
                 AppSelect<String>(
                   value: status,
                   isExpanded: true,
@@ -381,7 +368,6 @@ class _ChatReportsScreenState extends State<ChatReportsScreen> {
                             builder: (_) => ChatReportDetailScreen(
                               api: widget.api,
                               id: report.id,
-                              admin: widget.admin,
                             ),
                           ),
                         );
@@ -403,23 +389,19 @@ class ChatReportDetailScreen extends StatefulWidget {
     super.key,
     required this.api,
     required this.id,
-    this.admin = false,
   });
   final BackendApi api;
   final String id;
-  final bool admin;
   @override
   State<ChatReportDetailScreen> createState() => _ChatReportDetailScreenState();
 }
 
 class _ChatReportDetailScreenState extends State<ChatReportDetailScreen> {
   late final ChatSafetyStore store;
-  final feedback = TextEditingController();
-  final form = GlobalKey<FormState>();
   @override
   void initState() {
     super.initState();
-    store = ChatSafetyStore(widget.api, admin: widget.admin);
+    store = ChatSafetyStore(widget.api);
     load();
   }
 
@@ -427,44 +409,7 @@ class _ChatReportDetailScreenState extends State<ChatReportDetailScreen> {
   @override
   void dispose() {
     store.dispose();
-    feedback.dispose();
     super.dispose();
-  }
-
-  Future<void> review(ChatReport report, String action) async {
-    if (!form.currentState!.validate()) return;
-    final confirm = await showAppDialog<bool>(
-      context: context,
-      builder: (c) => AppDialog(
-        title: Text(
-          action == 'resolved'
-              ? 'Ghi nhận đã xử lý báo cáo?'
-              : 'Bác bỏ báo cáo?',
-        ),
-        content: Text(
-          '${feedback.text.trim()}\n\nKết quả sẽ hiển thị cho người gửi. Thao tác này ghi nhận kết quả, không tự khóa tài khoản.',
-        ),
-        actions: [
-          AppTextButton(
-            onPressed: () => Navigator.pop(c, false),
-            child: const Text('Quay lại'),
-          ),
-          AppButton(
-            onPressed: () => Navigator.pop(c, true),
-            child: const Text('Xác nhận'),
-          ),
-        ],
-      ),
-    );
-    if (confirm == true &&
-        mounted &&
-        await store.review(report, action, feedback.text) &&
-        mounted) {
-      feedback.clear();
-      AppMessenger.of(
-        context,
-      ).showSnackBar(const AppNotice(content: Text('Đã lưu kết quả xử lý.')));
-    }
   }
 
   @override
@@ -479,86 +424,39 @@ class _ChatReportDetailScreenState extends State<ChatReportDetailScreen> {
           canPop: !store.busy,
           child: AppPage(
             appBar: AppHeader(title: const Text('Chi tiết báo cáo')),
-            body: Form(
-              key: form,
-              child: ListView(
-                padding: const EdgeInsets.all(20),
-                children: [
-                  if (store.loading || store.busy) const AppLoading(),
-                  if (store.error != null) ...[
-                    Text(store.error!),
-                    AppTextButton(
-                      onPressed: store.busy ? null : load,
-                      child: const Text('Tải lại'),
-                    ),
-                  ],
-                  if (report != null) ...[
-                    Text(
-                      chatReportStatuses[report.status]!,
-                      style: AppTheme.of(context).textTheme.titleLarge,
-                    ),
-                    Text(
-                      'Người gửi: ${report.reporterName}\nNgười được báo cáo: ${report.targetName}\nTin phòng: ${report.roomTitle}',
-                    ),
-                    const SizedBox(height: 16),
-                    Text(chatReportCategories[report.category]!),
-                    Text(report.description),
-                    if (widget.admin && report.targetId.isNotEmpty)
-                      AppTextButton.icon(
-                        onPressed: store.busy
-                            ? null
-                            : () => Navigator.push(
-                                context,
-                                CupertinoPageRoute(
-                                  builder: (_) => AdminAccountDetailScreen(
-                                    api: widget.api,
-                                    id: report.targetId,
-                                  ),
-                                ),
-                              ),
-                        icon: const Icon(AppIcons.manageAccountsOutlined),
-                        label: const Text('Quản lý tài khoản được báo cáo'),
-                      ),
-                    if (report.feedback.isNotEmpty) ...[
-                      const SizedBox(height: 16),
-                      const Text('Phản hồi quản trị'),
-                      Text(report.feedback),
-                    ],
-                    const SizedBox(height: 16),
-                    const Text('Tin nhắn được gửi làm bằng chứng'),
-                    for (final e in report.evidence)
-                      _evidence(e.text, e.image, e.senderName, e.created),
-                    if (widget.admin && report.status == 'pending') ...[
-                      const SizedBox(height: 20),
-                      AppFormField(
-                        controller: feedback,
-                        enabled: !store.busy && !store.loading,
-                        minLines: 2,
-                        maxLines: 5,
-                        maxLength: 1000,
-                        decoration: const AppInput(
-                          labelText: 'Kết quả xử lý / lý do (bắt buộc)',
-                        ),
-                        validator: (v) => (v ?? '').trim().isEmpty
-                            ? 'Nhập kết quả hoặc lý do xử lý.'
-                            : null,
-                      ),
-                      AppButton(
-                        onPressed: store.busy || store.loading
-                            ? null
-                            : () => review(report, 'resolved'),
-                        child: const Text('Ghi nhận đã xử lý'),
-                      ),
-                      AppOutlineButton(
-                        onPressed: store.busy || store.loading
-                            ? null
-                            : () => review(report, 'dismissed'),
-                        child: const Text('Bác bỏ báo cáo'),
-                      ),
-                    ],
-                  ],
+            body: ListView(
+              padding: const EdgeInsets.all(20),
+              children: [
+                if (store.loading || store.busy) const AppLoading(),
+                if (store.error != null) ...[
+                  Text(store.error!),
+                  AppTextButton(
+                    onPressed: store.busy ? null : load,
+                    child: const Text('Tải lại'),
+                  ),
                 ],
-              ),
+                if (report != null) ...[
+                  Text(
+                    chatReportStatuses[report.status]!,
+                    style: AppTheme.of(context).textTheme.titleLarge,
+                  ),
+                  Text(
+                    'Người gửi: ${report.reporterName}\nNgười được báo cáo: ${report.targetName}\nTin phòng: ${report.roomTitle}',
+                  ),
+                  const SizedBox(height: 16),
+                  Text(chatReportCategories[report.category]!),
+                  Text(report.description),
+                  if (report.feedback.isNotEmpty) ...[
+                    const SizedBox(height: 16),
+                    const Text('Kết quả xử lý'),
+                    Text(report.feedback),
+                  ],
+                  const SizedBox(height: 16),
+                  const Text('Tin nhắn được gửi làm bằng chứng'),
+                  for (final e in report.evidence)
+                    _evidence(e.text, e.image, e.senderName, e.created),
+                ],
+              ],
             ),
           ),
         );

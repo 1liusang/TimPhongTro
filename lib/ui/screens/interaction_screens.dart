@@ -84,9 +84,11 @@ class _ConversationsViewState extends State<ConversationsView> {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: AppLayout.pageInsets(context),
           children: [
-            const AppScreenTitle(
+            AppScreenTitle(
               'Tin nhắn',
-              description: 'Trao đổi trực tiếp với người đăng',
+              description: store.unreadCount > 0
+                  ? '${store.unreadCount} tin chưa đọc'
+                  : 'Trao đổi trực tiếp với người đăng',
             ),
             const SizedBox(height: AppLayout.sectionGap),
             if (store.loading) const AppLoading(),
@@ -118,7 +120,14 @@ class _ConversationsViewState extends State<ConversationsView> {
                       ),
                     ),
                   ),
-                  title: Text(item.otherName),
+                  title: Text(
+                    item.otherName,
+                    style: AppType.itemTitle.copyWith(
+                      fontWeight: item.unread > 0
+                          ? FontWeight.w700
+                          : FontWeight.w600,
+                    ),
+                  ),
                   subtitle: Text(
                     '${item.room.title}\n${item.lastText.isEmpty ? 'Chưa có tin nhắn' : item.lastText}',
                     maxLines: 3,
@@ -387,28 +396,36 @@ class _DirectChatScreenState extends State<DirectChatScreen> {
       final canSend = conversation.canMessage && !changingBlock;
       final roomContext = Column(
         children: [
-          AppListRow(
-            title: Text(
-              conversation.room.title,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
-            subtitle: Text(conversation.room.price),
-            trailing: !conversation.isOwner && conversation.available && canSend
-                ? AppTextButton(
-                    onPressed: () => Navigator.push(
-                      context,
-                      CupertinoPageRoute(
-                        builder: (_) => RemoteBookingScreen(
-                          store: store,
-                          room: conversation.room,
+          AppPanel(
+            color: AppColors.softGreen,
+            child: AppListRow(
+              title: Text(
+                conversation.room.title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+              subtitle: Text(
+                conversation.room.price,
+                style: AppType.label.copyWith(color: AppColors.pine),
+              ),
+              trailing:
+                  !conversation.isOwner && conversation.available && canSend
+                  ? AppTextButton(
+                      onPressed: () => Navigator.push(
+                        context,
+                        CupertinoPageRoute(
+                          builder: (_) => RemoteBookingScreen(
+                            store: store,
+                            room: conversation.room,
+                          ),
                         ),
                       ),
-                    ),
-                    child: const Text('Hẹn xem'),
-                  )
-                : null,
+                      child: const Text('Hẹn xem'),
+                    )
+                  : null,
+            ),
           ),
+          const SizedBox(height: 12),
           if (!conversation.available)
             const Padding(
               padding: EdgeInsets.all(8),
@@ -507,9 +524,14 @@ class _DirectChatScreenState extends State<DirectChatScreen> {
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
                           color: message.isMe
-                              ? const Color(0xFFFFF7D6)
+                              ? AppColors.softGreen
                               : AppPalette.white,
-                          borderRadius: BorderRadius.circular(16),
+                          borderRadius: BorderRadius.only(
+                            topLeft: const Radius.circular(16),
+                            topRight: const Radius.circular(16),
+                            bottomLeft: Radius.circular(message.isMe ? 16 : 4),
+                            bottomRight: Radius.circular(message.isMe ? 4 : 16),
+                          ),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -523,6 +545,7 @@ class _DirectChatScreenState extends State<DirectChatScreen> {
                                     const Icon(AppIcons.brokenImageOutlined),
                               ),
                             if (message.text.isNotEmpty) Text(message.text),
+                            const SizedBox(height: 5),
                             Text(
                               '${message.senderName} • ${formatMeetingTime(message.createdAt)}',
                               style: const TextStyle(
@@ -595,6 +618,7 @@ class _DirectChatScreenState extends State<DirectChatScreen> {
                       tooltip: 'Chọn ảnh để xem trước',
                       icon: const Icon(AppIcons.photoOutlined),
                     ),
+                    const SizedBox(width: 6),
                     Expanded(
                       child: AppField(
                         controller: text,
@@ -608,9 +632,14 @@ class _DirectChatScreenState extends State<DirectChatScreen> {
                         ),
                       ),
                     ),
+                    const SizedBox(width: 6),
                     AppIconButton(
                       onPressed: sending || !canSend ? null : send,
                       tooltip: 'Gửi tin nhắn',
+                      style: const AppButtonStyle(
+                        backgroundColor: AppColors.pine,
+                        foregroundColor: AppColors.surface,
+                      ),
                       icon: sending
                           ? const SizedBox(
                               height: 20,
@@ -747,33 +776,38 @@ class _RemoteBookingScreenState extends State<RemoteBookingScreen> {
             child: ListView(
               padding: const EdgeInsets.all(20),
               children: [
+                Text(widget.room.title, style: AppType.sectionTitle),
+                const SizedBox(height: 6),
                 Text(
-                  widget.room.title,
-                  style: const TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  'Địa điểm gặp: ${widget.room.address}',
+                  style: AppType.body,
                 ),
-                Text('Địa điểm gặp: ${widget.room.address}'),
-                Text(widget.room.price),
-                const SizedBox(height: 16),
+                const SizedBox(height: 6),
+                Text(
+                  widget.room.price,
+                  style: AppType.itemTitle.copyWith(color: AppColors.accent),
+                ),
+                const SizedBox(height: 24),
+                const Text('Thời gian xem phòng', style: AppType.itemTitle),
+                const SizedBox(height: 5),
                 const Text(
-                  'Chọn giờ chủ trọ công bố hoặc đề xuất giờ khác. Lịch chỉ được xác nhận khi chủ tin đồng ý; chọn giờ chưa giữ chỗ.',
+                  'Mỗi lượt 1 giờ, theo giờ trên thiết bị. Lịch được xác nhận khi chủ tin đồng ý.',
+                  style: AppType.supporting,
                 ),
                 const SizedBox(height: 12),
-                const Text('Giờ do chủ trọ công bố • 1 giờ / lượt'),
-                const Text('Thời gian hiển thị theo giờ trên thiết bị.'),
                 if (slots.loading) const AppLoading(),
                 if (slots.error != null)
                   Text('Không tải được giờ công bố: ${slots.error}'),
                 if (!slots.loading &&
                     slots.error == null &&
-                    slots.slots.isEmpty)
+                    !slots.slots.any((s) => s.available))
                   const Text(
-                    'Chưa có khung giờ trống. Bạn có thể đề xuất thời gian bên dưới.',
+                    'Chưa có giờ trống. Bạn có thể đề xuất thời gian khác.',
+                    style: AppType.supporting,
                   ),
                 Wrap(
                   spacing: 8,
+                  runSpacing: 8,
                   children: [
                     for (final slot in slots.slots.where((s) => s.available))
                       AppChip(
@@ -821,6 +855,7 @@ class _RemoteBookingScreenState extends State<RemoteBookingScreen> {
                         : formatMeetingTime(starts!),
                   ),
                 ),
+                const SizedBox(height: 22),
                 AppFormField(
                   controller: phone,
                   enabled: !busy,
@@ -839,8 +874,12 @@ class _RemoteBookingScreenState extends State<RemoteBookingScreen> {
                   enabled: !busy,
                   maxLength: 500,
                   maxLines: 3,
-                  decoration: const AppInput(labelText: 'Ghi chú'),
+                  decoration: const AppInput(
+                    labelText: 'Ghi chú',
+                    hintText: 'Bạn có thể để trống',
+                  ),
                 ),
+                const SizedBox(height: 18),
                 if (error != null)
                   Text(
                     error!,

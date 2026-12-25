@@ -63,11 +63,8 @@ class EnvironmentReport {
               Map<String, dynamic>.from(item as Map),
             ),
           )
-          .toList(),
-      reporterName = json['reporterName'] as String?,
-      reporterId = json['reporterId'] as String?;
+          .toList();
   final String id, severity, description, observedAt, status, feedback;
-  final String? reporterName, reporterId;
   final Room room;
   final List<String> categories;
   final List<ReportAttachment> evidence;

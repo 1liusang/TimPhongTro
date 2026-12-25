@@ -1,5 +1,11 @@
 # Tiến độ triển khai Trọ Tốt
 
+## Ứng dụng di động cho người thuê và người đăng tin
+
+Từ 25/12/2026, toàn bộ thao tác quản trị chuyển sang [dashboard](http://localhost:8080). Các mục lịch sử bên dưới về quản trị trong Flutter mô tả phiên bản cũ. Mã di động không có màn hình hoặc API quản trị, kể cả khi người dùng có quyền quản trị trên web.
+
+Trang chủ dùng một danh sách ảnh phòng thật, tìm tiếng Việt có hoặc không có dấu, xem trước số kết quả của bộ lọc và mở bản đồ theo vùng. Hệ thống điều khiển riêng sử dụng Flutter Widgets và Cupertino. Xem [hướng dẫn ứng dụng](README.md#ứng-dụng-di-động).
+
 ## Dashboard quản trị trong Docker
 
 [Bảng quản trị](http://localhost:8080) dùng chung API và dữ liệu với ứng dụng di động. Quản trị viên có thể tạo tin, duyệt hàng loạt, xử lý tài khoản và phản ánh, cập nhật danh mục, quản lý lịch nhập Chợ Tốt, tra nhật ký và xuất CSV. Xem [hướng dẫn từng mục](README.md#dùng-dashboard). Phần này cập nhật các ghi chú lịch sử bên dưới về phạm vi quản trị trên Flutter.

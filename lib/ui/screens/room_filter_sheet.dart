@@ -49,12 +49,7 @@ class _RoomFilterSheetState extends State<_RoomFilterSheet> {
   @override
   Widget build(BuildContext context) => SafeArea(
     child: Padding(
-      padding: EdgeInsets.fromLTRB(
-        20,
-        6,
-        20,
-        MediaQuery.viewInsetsOf(context).bottom + 20,
-      ),
+      padding: EdgeInsets.fromLTRB(20, 6, 20, 20),
       child: ConstrainedBox(
         constraints: BoxConstraints(
           maxHeight: MediaQuery.sizeOf(context).height * .8,
@@ -71,11 +66,6 @@ class _RoomFilterSheetState extends State<_RoomFilterSheet> {
                     'Bộ lọc phòng',
                     style: TextStyle(fontSize: 23, fontWeight: FontWeight.w800),
                   ),
-                  const SizedBox(height: 4),
-                  const Text(
-                    'Chọn điều kiện để cập nhật bản đồ và danh sách',
-                    style: TextStyle(color: AppColors.muted, fontSize: 12),
-                  ),
                   const SizedBox(height: 18),
 
                   const _Label('Loại chỗ ở'),
@@ -91,7 +81,7 @@ class _RoomFilterSheetState extends State<_RoomFilterSheet> {
                   const SizedBox(height: 18),
                   const _Label('Giá tối đa mỗi tháng'),
                   const Text(
-                    'Giá phòng tính theo phòng; ở ghép tính theo người.',
+                    'Giá thuê tính theo phòng, giá ở ghép tính theo người.',
                     style: TextStyle(color: AppColors.muted, fontSize: 12),
                   ),
                   const SizedBox(height: 7),
@@ -123,7 +113,8 @@ class _RoomFilterSheetState extends State<_RoomFilterSheet> {
                         distance,
                     ],
                     selected: distance,
-                    label: (value) => value == null ? 'Bất kỳ' : '≤ $value km',
+                    label: (value) =>
+                        value == null ? 'Bất kỳ' : '≤ ${_priceLabel(value)} km',
                     onSelected: (value) => setState(() => distance = value),
                   ),
                   const SizedBox(height: 18),
@@ -173,7 +164,7 @@ class _RoomFilterSheetState extends State<_RoomFilterSheet> {
                   const _Label('Tiện nghi'),
                   Wrap(
                     spacing: 8,
-                    runSpacing: 0,
+                    runSpacing: 8,
                     children: [
                       for (final amenity in {
                         ...catalogEntries(
@@ -204,7 +195,44 @@ class _RoomFilterSheetState extends State<_RoomFilterSheet> {
                 ],
               ),
             ),
-            const SizedBox(height: 14),
+            if (MediaQuery.sizeOf(context).height > 470)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                child: ListenableBuilder(
+                  listenable: widget.store,
+                  builder: (context, _) {
+                    final matches = widget.store
+                        .matchingRooms(
+                          type: type,
+                          maxPrice: price,
+                          maxDistance: distance,
+                          minimumArea: area,
+                          latestMoveIn: moveInBy,
+                          minimumSlots: slots,
+                          amenities: amenities,
+                        )
+                        .length;
+                    return Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        widget.store.loading
+                            ? 'Đang cập nhật số phòng…'
+                            : widget.store.error != null
+                            ? 'Chưa tải được số phòng.'
+                            : matches == 0
+                            ? 'Chưa có kết quả. Thử nới rộng bộ lọc.'
+                            : '$matches phòng phù hợp với lựa chọn này',
+                        style: AppType.supporting.copyWith(
+                          color: matches == 0
+                              ? AppColors.danger
+                              : AppColors.pine,
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            const SizedBox(height: 5),
             Row(
               children: [
                 AppTextButton(
@@ -284,6 +312,7 @@ class _Choices<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Wrap(
     spacing: 8,
+    runSpacing: 8,
     children: [
       for (final value in values)
         AppChip(

@@ -10,7 +10,9 @@ class RoomPhoto extends StatelessWidget {
     required this.roomId,
     this.photoIndex = 0,
     this.photos = const [],
+    this.fit = BoxFit.cover,
   });
+  final BoxFit fit;
   final String roomId;
   final int photoIndex;
   final List<String> photos;
@@ -23,7 +25,7 @@ class RoomPhoto extends StatelessWidget {
       try {
         return Image.memory(
           base64Decode(photos[photoIndex.clamp(0, photos.length - 1)]),
-          fit: BoxFit.cover,
+          fit: fit,
           errorBuilder: (_, _, _) =>
               const Center(child: Icon(AppIcons.brokenImageOutlined)),
         );

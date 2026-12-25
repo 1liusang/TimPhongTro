@@ -25,167 +25,276 @@ String roomCardLabel(BuildContext context, Room room) {
   return area == null ? type : '$type · $area';
 }
 
+class RoomSortControl extends StatelessWidget {
+  const RoomSortControl({super.key, required this.store});
+  final RoomStore store;
+  static const labels = {
+    RoomSort.newest: 'Mới nhất',
+    RoomSort.nearest: 'Gần nhất',
+    RoomSort.priceLow: 'Giá tăng dần',
+    RoomSort.priceHigh: 'Giá giảm dần',
+  };
+  @override
+  Widget build(BuildContext context) => AppMenu<RoomSort>(
+    tooltip: 'Sắp xếp',
+    onSelected: store.setSort,
+    itemBuilder: (_) => [
+      for (final entry in labels.entries)
+        AppMenuItem(
+          value: entry.key,
+          child: Row(
+            children: [
+              Expanded(child: Text(entry.value)),
+              if (entry.key == store.sort)
+                const Icon(CupertinoIcons.check_mark, color: AppColors.pine),
+            ],
+          ),
+        ),
+    ],
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 48),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(
+            CupertinoIcons.arrow_up_arrow_down,
+            size: 15,
+            color: AppColors.muted,
+          ),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              labels[store.sort]!,
+              style: AppType.label.copyWith(color: AppColors.muted),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
 class RoomCard extends StatelessWidget {
-  const RoomCard({super.key, required this.room, required this.store});
+  const RoomCard({
+    super.key,
+    required this.room,
+    required this.store,
+    this.large = false,
+  });
   final Room room;
   final RoomStore store;
+  final bool large;
 
   @override
-  Widget build(BuildContext context) => Container(
-    margin: const EdgeInsets.only(bottom: 13),
-    decoration: BoxDecoration(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(AppRadii.card),
-      boxShadow: AppShadows.card,
-    ),
-    child: AppTap(
-      onTap: () => Navigator.push(
-        context,
-        CupertinoPageRoute(
-          builder: (_) => RoomDetailScreen(room: room, store: store),
-        ),
+  Widget build(BuildContext context) => AppTap(
+    onTap: () => Navigator.push(
+      context,
+      CupertinoPageRoute(
+        builder: (_) => RoomDetailScreen(room: room, store: store),
       ),
-      borderRadius: BorderRadius.circular(AppRadii.card),
-      child: Padding(
-        padding: const EdgeInsets.all(11),
-        child: LayoutBuilder(
-          builder: (context, available) {
-            final stacked =
-                available.maxWidth < 320 ||
-                MediaQuery.textScalerOf(context).scale(14) > 21;
-            final photo = ClipRRect(
-              borderRadius: BorderRadius.circular(16),
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  RoomPhoto(roomId: room.id, photos: room.photos),
-                  Positioned(
-                    left: 7,
-                    bottom: 7,
+    ),
+    child: LayoutBuilder(
+      builder: (context, box) {
+        final wide =
+            large ||
+            box.maxWidth < 290 ||
+            MediaQuery.textScalerOf(context).scale(14) > 20;
+        final label = roomCardLabel(context, room);
+        final photo = ClipRRect(
+          borderRadius: BorderRadius.circular(wide ? 18 : 13),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              ColoredBox(
+                color: AppColors.subtle,
+                child: RoomPhoto(roomId: room.id, photos: room.photos),
+              ),
+              if (wide)
+                Positioned(
+                  left: 12,
+                  bottom: 12,
+                  right: 12,
+                  child: Align(
+                    alignment: Alignment.bottomLeft,
                     child: Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 7,
-                        vertical: 4,
+                        horizontal: 10,
+                        vertical: 6,
                       ),
                       decoration: BoxDecoration(
-                        color: const Color(0xE61D2C26),
-                        borderRadius: BorderRadius.circular(8),
+                        color: const Color(0xE817302B),
+                        borderRadius: BorderRadius.circular(9),
                       ),
                       child: Text(
-                        room.area,
-                        style: const TextStyle(
-                          color: AppPalette.white,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    top: 4,
-                    right: 4,
-                    child: AppIconButton(
-                      tooltip: store.isSaved(room)
-                          ? 'Bỏ lưu phòng'
-                          : 'Lưu phòng',
-                      style: const AppButtonStyle(
-                        backgroundColor: AppColors.surface,
-                      ),
-                      onPressed: () => toggleRoomSaved(context, store, room),
-                      icon: Icon(
-                        store.isSaved(room)
-                            ? AppIcons.favoriteRounded
-                            : AppIcons.favoriteBorderRounded,
-                        size: 18,
-                        color: store.isSaved(room)
-                            ? AppColors.accent
-                            : AppColors.text,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            );
-            final facts = Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  roomCardLabel(context, room).toUpperCase(),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: AppColors.accent,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: .5,
-                  ),
-                ),
-                const SizedBox(height: 5),
-                Text(
-                  room.title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w600,
-                    fontSize: 14,
-                    height: 1.25,
-                  ),
-                ),
-                const SizedBox(height: 7),
-                Text(
-                  room.price,
-                  style: const TextStyle(
-                    color: AppColors.accent,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 15,
-                  ),
-                ),
-                const SizedBox(height: 7),
-                Row(
-                  children: [
-                    const Icon(
-                      AppIcons.locationOnOutlined,
-                      color: AppColors.muted,
-                      size: 14,
-                    ),
-                    const SizedBox(width: 3),
-                    Expanded(
-                      child: Text(
-                        store.distanceLabel(room),
+                        label,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          color: AppColors.muted,
                           fontSize: 12,
+                          height: 1.32,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.surface,
                         ),
                       ),
                     ),
-                  ],
+                  ),
+                ),
+              Positioned(
+                top: wide ? 8 : 0,
+                right: wide ? 8 : 0,
+                child: ListenableBuilder(
+                  listenable: store,
+                  builder: (context, _) {
+                    final saved = store.isSaved(room);
+                    return AppHint(
+                      message: saved ? 'Bỏ lưu phòng' : 'Lưu phòng',
+                      child: AppTap(
+                        label: saved ? 'Bỏ lưu phòng' : 'Lưu phòng',
+                        onTap: () => toggleRoomSaved(context, store, room),
+                        child: SizedBox.square(
+                          dimension: 48,
+                          child: Center(
+                            child: Container(
+                              width: wide ? 39 : 33,
+                              height: wide ? 39 : 33,
+                              decoration: const BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: AppColors.surface,
+                              ),
+                              child: Icon(
+                                saved
+                                    ? AppIcons.favoriteRounded
+                                    : AppIcons.favoriteBorderRounded,
+                                color: saved
+                                    ? AppColors.accent
+                                    : AppColors.text,
+                                size: wide ? 21 : 18,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        );
+        final facts = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (wide) _PriceAndArea(room: room),
+            if (wide) const SizedBox(height: 5),
+            Text(
+              room.title,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: AppType.itemTitle.copyWith(fontSize: wide ? 16 : 14.5),
+            ),
+            const SizedBox(height: 6),
+            if (!wide) _PriceAndArea(room: room, compact: true),
+            if (!wide) const SizedBox(height: 6),
+            if (!wide) ...[
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppType.label.copyWith(
+                  color: AppColors.pine,
+                  fontSize: 12,
+                ),
+              ),
+              const SizedBox(height: 5),
+            ],
+            Row(
+              children: [
+                const Icon(
+                  CupertinoIcons.location,
+                  size: 15,
+                  color: AppColors.muted,
+                ),
+                const SizedBox(width: 5),
+                Expanded(
+                  child: Text(
+                    store.distanceLabel(room),
+                    maxLines: wide ? 2 : 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppType.supporting,
+                  ),
                 ),
               ],
-            );
-            if (stacked) {
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  SizedBox(height: 170, child: photo),
-                  const SizedBox(height: 13),
-                  facts,
-                ],
-              );
-            }
-            return Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SizedBox(width: 106, height: 145, child: photo),
-                const SizedBox(width: 13),
-                Expanded(child: facts),
-              ],
-            );
-          },
-        ),
-      ),
+            ),
+          ],
+        );
+        if (wide) {
+          final resized = box.hasBoundedHeight;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (resized)
+                Expanded(child: photo)
+              else
+                AspectRatio(
+                  aspectRatio: box.maxWidth > 520 ? 2.3 : 1.61,
+                  child: photo,
+                ),
+              const SizedBox(height: 12),
+              facts,
+              if (!large) const SizedBox(height: 20),
+            ],
+          );
+        }
+        return Padding(
+          padding: const EdgeInsets.symmetric(vertical: 13),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(width: box.maxWidth * .33, height: 142, child: photo),
+              const SizedBox(width: 13),
+              Expanded(child: facts),
+            ],
+          ),
+        );
+      },
     ),
+  );
+}
+
+class _PriceAndArea extends StatelessWidget {
+  const _PriceAndArea({required this.room, this.compact = false});
+  final Room room;
+  final bool compact;
+  @override
+  Widget build(BuildContext context) => Wrap(
+    crossAxisAlignment: WrapCrossAlignment.center,
+    alignment: compact ? WrapAlignment.start : WrapAlignment.spaceBetween,
+    spacing: 12,
+    runSpacing: 4,
+    children: [
+      Text(
+        room.price,
+        style: AppType.price.copyWith(fontSize: compact ? 15 : 19),
+      ),
+      Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            AppIcons.squareFootOutlined,
+            size: compact ? 12 : 14,
+            color: AppColors.muted,
+          ),
+          const SizedBox(width: 5),
+          Flexible(
+            child: Text(
+              room.area,
+              style: AppType.label.copyWith(color: AppColors.muted),
+            ),
+          ),
+        ],
+      ),
+    ],
   );
 }

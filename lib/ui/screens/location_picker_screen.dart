@@ -98,10 +98,11 @@ class _LocationPickerScreenState extends State<LocationPickerScreen> {
           right: 16,
           child: AppFloatingButton.small(
             heroTag: 'pickerLocation',
+            tooltip: 'Vị trí của tôi',
             onPressed: _locate,
             child: const Icon(
               AppIcons.myLocationRounded,
-              color: AppColors.accent,
+              color: AppColors.surface,
             ),
           ),
         ),

@@ -189,53 +189,92 @@ class RoomStore extends ChangeNotifier {
       selectedAmenities.isNotEmpty ||
       mapArea != null;
 
-  List<Room> get rooms {
-    final normalizedQuery = query.trim().toLowerCase();
-    final results = _allRooms.where((room) {
-      if (selectedFilter == 'Cho thuê' && room.isShared) return false;
+  /// The draft in the filter sheet and the committed feed use one predicate.
+  Iterable<Room> matchingRooms({
+    required String type,
+    required double? maxPrice,
+    required double? maxDistance,
+    required Set<String> amenities,
+    double? minimumArea,
+    DateTime? latestMoveIn,
+    int? minimumSlots,
+  }) {
+    final normalizedQuery = _searchText(query);
+    return _allRooms.where((room) {
+      if (type == 'Cho thuê' && room.isShared) return false;
       if (mapArea != null && !mapArea!.contains(room)) return false;
-      if (selectedFilter != 'Tất cả' &&
-          selectedFilter != 'Cho thuê' &&
-          room.type != selectedFilter) {
+      if (type != 'Tất cả' && type != 'Cho thuê' && room.type != type) {
         return false;
       }
       if (normalizedQuery.isNotEmpty &&
-          ![
-            room.title,
-            room.address,
-            room.description,
-            room.type,
-            ...room.amenities,
-          ].join(' ').toLowerCase().contains(normalizedQuery)) {
+          !_searchText(
+            [
+              room.title,
+              room.address,
+              room.description,
+              room.type,
+              ...room.amenities,
+            ].join(' '),
+          ).contains(normalizedQuery)) {
         return false;
       }
-      if (maxPriceMillions != null &&
-          _numberIn(room.price) > maxPriceMillions!) {
+      if (maxPrice != null && _numberIn(room.price) > maxPrice) {
         return false;
       }
-      if (maxDistanceKm != null && distanceKm(room) > maxDistanceKm!) {
+      if (maxDistance != null && distanceKm(room) > maxDistance) {
         return false;
       }
-      if (minArea case final minimum?) {
+      if (minimumArea case final minimum?) {
         final area = _numberIn(room.area);
         if (!area.isFinite || area < minimum) return false;
       }
-      if (moveInBy case final latest?) {
+      if (latestMoveIn case final latest?) {
         final available = DateTime.tryParse(room.availableDate);
         if (available == null || available.isAfter(latest)) return false;
       }
-      if (minAvailableSlots case final minimum?) {
-        if (!room.isShared || (room.availableSlots ?? 0) < minimum) {
+      if (type == 'Ở ghép' && minimumSlots != null) {
+        if (!room.isShared || (room.availableSlots ?? 0) < minimumSlots) {
           return false;
         }
       }
-      if (selectedAmenities.isEmpty) return true;
-      final amenities = room.amenities.map(_standardAmenity).toSet();
-      return selectedAmenities.every(
-        (amenity) => amenities.contains(_standardAmenity(amenity)),
+      if (amenities.isEmpty) return true;
+      final availableAmenities = room.amenities.map(_standardAmenity).toSet();
+      return amenities.every(
+        (amenity) => availableAmenities.contains(_standardAmenity(amenity)),
       );
-    }).toList();
+    });
+  }
 
+  static final _vietnameseLetters = <String, String>{
+    for (final group in const [
+      'aàáạảãâầấậẩẫăằắặẳẵ',
+      'eèéẹẻẽêềếệểễ',
+      'iìíịỉĩ',
+      'oòóọỏõôồốộổỗơờớợởỡ',
+      'uùúụủũưừứựửữ',
+      'yỳýỵỷỹ',
+      'dđ',
+    ])
+      for (final letter in group.split('')) letter: group[0],
+  };
+  static final _nonAscii = RegExp(r'[^\x00-\x7F]');
+  static final _spaces = RegExp(r'\s+');
+  static String _searchText(String text) => text
+      .trim()
+      .toLowerCase()
+      .replaceAllMapped(_nonAscii, (m) => _vietnameseLetters[m[0]] ?? m[0]!)
+      .replaceAll(_spaces, ' ');
+
+  List<Room> get rooms {
+    final results = matchingRooms(
+      type: selectedFilter,
+      maxPrice: maxPriceMillions,
+      maxDistance: maxDistanceKm,
+      amenities: selectedAmenities,
+      minimumArea: minArea,
+      latestMoveIn: moveInBy,
+      minimumSlots: minAvailableSlots,
+    ).toList();
     switch (sort) {
       case RoomSort.newest:
         break;

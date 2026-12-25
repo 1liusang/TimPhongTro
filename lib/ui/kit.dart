@@ -20,11 +20,11 @@ abstract final class AppPalette {
   static const white70 = Color(0xB3FFFFFF);
   static const white24 = Color(0x3DFFFFFF);
   static const transparent = Color(0x00000000);
-  static const grey = CupertinoColors.systemGrey;
+  static const grey = AppColors.muted;
   static const blue = Color(0xFF286991);
   static const brown = Color(0xFF86552C);
-  static const redAccent = Color(0xFFB93836);
-  static const deepOrange = Color(0xFFCF4A2F);
+  static const redAccent = AppColors.danger;
+  static const deepOrange = AppColors.accent;
 }
 
 class AppTheme {
@@ -37,8 +37,8 @@ class AppTheme {
 class AppTextStyles {
   const AppTextStyles();
   TextStyle get titleLarge => const TextStyle(
-    fontSize: 23,
-    height: 1.2,
+    fontSize: 22,
+    height: 1.25,
     fontWeight: FontWeight.w700,
     letterSpacing: -.6,
     color: AppColors.text,
@@ -49,8 +49,8 @@ class AppTextStyles {
     color: AppColors.text,
   );
   TextStyle get headlineSmall => const TextStyle(
-    fontSize: 28,
-    height: 1.15,
+    fontSize: 27,
+    height: 1.22,
     fontWeight: FontWeight.w700,
     letterSpacing: -.8,
     color: AppColors.text,
@@ -63,7 +63,7 @@ class AppTextStyles {
 class AppColorRoles {
   const AppColorRoles();
   Color get primary => AppColors.accent;
-  Color get error => const Color(0xFFB93836);
+  Color get error => AppColors.danger;
   Color get primaryContainer => AppColors.softOrange;
   Color get onPrimaryContainer => AppColors.text;
 }
@@ -76,7 +76,7 @@ class AppScreenTitle extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text(title, style: AppType.pageTitle),
+      Semantics(header: true, child: Text(title, style: AppType.pageTitle)),
       if (description != null) ...[
         const SizedBox(height: 8),
         Text(description!, style: AppType.supporting),
@@ -308,14 +308,18 @@ class AppHeader extends StatelessWidget {
       child: SafeArea(
         bottom: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
+          padding: const EdgeInsets.fromLTRB(12, 7, 14, 9),
           child: Row(
             children: [
               if (leading != null)
                 leading!
               else if (automaticallyImplyLeading && Navigator.canPop(context))
-                CupertinoNavigationBarBackButton(
-                  color: AppColors.text,
+                AppIconButton(
+                  tooltip: 'Quay lại',
+                  style: const AppButtonStyle(
+                    backgroundColor: AppPalette.transparent,
+                  ),
+                  icon: const Icon(CupertinoIcons.arrow_left, size: 23),
                   onPressed: () => Navigator.maybePop(context),
                 ),
               const SizedBox(width: 8),
@@ -413,7 +417,7 @@ class _AppTapState extends State<AppTap> {
         onTapUp: (_) => setState(() => pressed = false),
         onTapCancel: () => setState(() => pressed = false),
         child: AnimatedScale(
-          scale: pressed ? .975 : 1,
+          scale: pressed && !MediaQuery.disableAnimationsOf(context) ? .975 : 1,
           duration: MediaQuery.disableAnimationsOf(context)
               ? Duration.zero
               : const Duration(milliseconds: 140),
@@ -485,10 +489,12 @@ class AppButton extends StatelessWidget {
         style?.foregroundColor ?? (primary ? AppPalette.white : AppColors.text);
     return AppTap(
       onTap: onPressed,
-      borderRadius: BorderRadius.circular(28),
+      borderRadius: BorderRadius.circular(AppRadii.button),
       child: AnimatedOpacity(
-        opacity: onPressed == null ? .42 : 1,
-        duration: const Duration(milliseconds: 140),
+        opacity: onPressed == null ? .55 : 1,
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 140),
         child: Container(
           constraints: BoxConstraints(
             minHeight: 48,
@@ -496,11 +502,11 @@ class AppButton extends StatelessWidget {
           ),
           padding:
               style?.padding ??
-              const EdgeInsets.symmetric(horizontal: 20, vertical: 13),
+              const EdgeInsets.symmetric(horizontal: 17, vertical: 14),
           decoration: BoxDecoration(
             color: bg,
             borderRadius: BorderRadius.circular(AppRadii.button),
-            boxShadow: primary && onPressed != null ? AppShadows.control : null,
+
             border: kind == AppButtonKind.outline
                 ? Border.all(color: AppColors.border)
                 : null,
@@ -645,7 +651,7 @@ class AppIconButton extends StatelessWidget {
     child: AppTap(
       onTap: onPressed,
       label: tooltip,
-      borderRadius: BorderRadius.circular(25),
+      borderRadius: BorderRadius.circular(15),
       child: Opacity(
         opacity: onPressed == null ? .4 : 1,
         child: Container(
@@ -653,8 +659,7 @@ class AppIconButton extends StatelessWidget {
           height: 48,
           decoration: BoxDecoration(
             color: style?.backgroundColor ?? AppColors.surface,
-            shape: BoxShape.circle,
-            boxShadow: onPressed != null ? AppShadows.control : null,
+            borderRadius: BorderRadius.circular(15),
           ),
           child: IconTheme(
             data: IconThemeData(
@@ -697,7 +702,9 @@ class AppPanel extends StatelessWidget {
           borderRadius ??
           shape?.borderRadius ??
           BorderRadius.circular(AppRadii.card),
-      boxShadow: AppShadows.card,
+      border: color == null
+          ? Border.all(color: AppColors.border, width: .8)
+          : null,
     ),
     child: child,
   );
@@ -737,7 +744,7 @@ class AppListRow extends StatelessWidget {
   Widget build(BuildContext context) => AppTap(
     onTap: enabled ? onTap : null,
     child: Container(
-      constraints: const BoxConstraints(minHeight: 64),
+      constraints: BoxConstraints(minHeight: dense ? 52 : 64),
       padding:
           contentPadding ??
           const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -745,7 +752,7 @@ class AppListRow extends StatelessWidget {
         children: [
           if (leading != null) ...[
             IconTheme(
-              data: const IconThemeData(color: AppColors.text, size: 23),
+              data: const IconThemeData(color: AppColors.pine, size: 21),
               child: leading!,
             ),
             const SizedBox(width: 14),
@@ -886,10 +893,12 @@ class AppChip extends StatelessWidget {
             padding ?? const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(
           color: selected
-              ? AppColors.text
-              : backgroundColor ?? AppColors.surface,
-          borderRadius: BorderRadius.circular(26),
-          border: !selected && side != null && side != BorderSide.none
+              ? selectedColor ?? AppColors.text
+              : backgroundColor ?? AppColors.subtle,
+          borderRadius: BorderRadius.circular(12),
+          border: selected && selectedColor != null
+              ? Border.all(color: AppColors.accent, width: 1.6)
+              : side != null && side != BorderSide.none
               ? Border.fromBorderSide(side!)
               : null,
         ),
@@ -897,7 +906,11 @@ class AppChip extends StatelessWidget {
           style: TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w600,
-            color: selected ? AppPalette.white : AppColors.text,
+            color:
+                selected &&
+                    (selectedColor ?? AppColors.text).computeLuminance() < .4
+                ? AppPalette.white
+                : AppColors.text,
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -938,15 +951,19 @@ class AppSegments<T> extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(4),
     decoration: BoxDecoration(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(28),
+      color: AppColors.subtle,
+      borderRadius: BorderRadius.circular(15),
     ),
     child: Row(
       children: segments
           .map(
             (s) => Expanded(
               child: AppChip(
-                label: s.label ?? s.icon ?? const SizedBox(),
+                label: Center(child: s.label ?? s.icon ?? const SizedBox()),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 8,
+                  vertical: 10,
+                ),
                 selected: selected.contains(s.value),
                 onSelected: !s.enabled || onSelectionChanged == null
                     ? null
@@ -1117,20 +1134,22 @@ class _AppFieldState extends State<AppField> {
                   height: 1.4,
                 ),
             placeholder: d.hintText,
-            placeholderStyle: (d.hintStyle ?? const TextStyle(fontSize: 14))
-                .copyWith(color: AppColors.muted),
+            placeholderStyle:
+                (d.hintStyle ??
+                        const TextStyle(fontSize: 14, fontFamily: 'BeVietnam'))
+                    .copyWith(color: AppColors.muted),
             cursorColor: AppColors.accent,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
             decoration: BoxDecoration(
               color: d.fillColor ?? AppColors.surface,
               borderRadius: BorderRadius.circular(AppRadii.field),
               border: Border.all(
                 color: d.errorText != null
-                    ? const Color(0xFFB93836)
+                    ? AppColors.danger
                     : fieldFocus.hasFocus
                     ? AppColors.accent
                     : AppColors.border,
-                width: 1.5,
+                width: fieldFocus.hasFocus || d.errorText != null ? 1.6 : 1,
               ),
             ),
             prefix: d.prefixIcon == null
@@ -1167,9 +1186,7 @@ class _AppFieldState extends State<AppField> {
               d.errorText ?? d.helperText!,
               style: TextStyle(
                 fontSize: 12,
-                color: d.errorText != null
-                    ? const Color(0xFFB93836)
-                    : AppColors.muted,
+                color: d.errorText != null ? AppColors.danger : AppColors.muted,
               ),
             ),
           ),
@@ -1409,7 +1426,7 @@ class AppSelectField<T> extends FormField<T> {
              if (state.hasError)
                Text(
                  state.errorText!,
-                 style: const TextStyle(color: Color(0xFFB93836), fontSize: 12),
+                 style: const TextStyle(color: AppColors.danger, fontSize: 12),
                ),
            ],
          ),
@@ -1581,7 +1598,7 @@ Future<T?> showAppSheet<T>({
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
       decoration: BoxDecoration(
         color: backgroundColor ?? AppColors.background,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,

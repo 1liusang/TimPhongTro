@@ -34,212 +34,54 @@ class RoomDetailScreen extends StatelessWidget {
           store.allRooms.where((r) => r.id == this.room.id).firstOrNull ??
           this.room;
       return AppPage(
-        backgroundColor: AppColors.background,
+        backgroundColor: AppColors.surface,
         body: ListView(
           padding: EdgeInsets.zero,
           children: [
-            Stack(
-              children: [
-                Container(
-                  height: 310,
-                  width: double.infinity,
-                  margin: const EdgeInsets.fromLTRB(20, 14, 20, 0),
-                  clipBehavior: Clip.antiAlias,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(AppRadii.card),
-                  ),
-                  child: Stack(
-                    children: [
-                      Positioned.fill(
-                        child: Semantics(
-                          button: true,
-                          label: 'Xem ảnh phòng toàn màn hình',
-                          child: GestureDetector(
-                            onTap: () => Navigator.push(
-                              context,
-                              CupertinoPageRoute(
-                                builder: (_) =>
-                                    RoomPhotoGalleryScreen(room: room),
-                              ),
-                            ),
-                            child: RoomPhoto(
-                              roomId: room.id,
-                              photos: room.photos,
-                            ),
-                          ),
-                        ),
-                      ),
-                      const Positioned.fill(
-                        child: IgnorePointer(
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                begin: Alignment.topCenter,
-                                end: Alignment.bottomCenter,
-                                colors: [Color(0x00000000), Color(0x99000000)],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      Positioned(
-                        left: 16,
-                        right: 16,
-                        bottom: 16,
-                        child: Builder(
-                          builder: (context) {
-                            final type = Text(
-                              catalogLabel(context, 'roomTypes', room.type),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: AppPalette.white,
-                                fontSize: 13,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            );
-                            final gallery = AppTextButton.icon(
-                              onPressed: () => Navigator.push(
-                                context,
-                                CupertinoPageRoute(
-                                  builder: (_) =>
-                                      RoomPhotoGalleryScreen(room: room),
-                                ),
-                              ),
-                              style: AppTextButton.styleFrom(
-                                backgroundColor: AppPalette.black54,
-                                foregroundColor: AppPalette.white,
-                              ),
-                              icon: const Icon(
-                                AppIcons.photoLibraryOutlined,
-                                size: 18,
-                              ),
-                              label: Text(
-                                'Xem ${room.photos.isEmpty ? RoomPhoto.photoCount : room.photos.length} ảnh',
-                              ),
-                            );
-                            if (MediaQuery.textScalerOf(context).scale(14) >
-                                21) {
-                              return Column(
-                                mainAxisSize: MainAxisSize.min,
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  type,
-                                  const SizedBox(height: 8),
-                                  Align(
-                                    alignment: Alignment.centerRight,
-                                    child: gallery,
-                                  ),
-                                ],
-                              );
-                            }
-                            return Row(
-                              children: [
-                                Expanded(child: type),
-                                const SizedBox(width: 12),
-                                gallery,
-                              ],
-                            );
-                          },
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Positioned(
-                  top: 28,
-                  left: 34,
-                  child: AppIconButton(
-                    tooltip: 'Quay lại',
-                    style: AppIconButton.styleFrom(
-                      backgroundColor: AppPalette.white,
-                    ),
-                    onPressed: () => Navigator.pop(context),
-                    icon: const Icon(AppIcons.arrowBackRounded),
-                  ),
-                ),
-                Positioned(
-                  top: 28,
-                  right: 34,
-                  child: AppIconButton(
-                    style: AppIconButton.styleFrom(
-                      backgroundColor: AppPalette.white,
-                    ),
-                    onPressed: () => toggleRoomSaved(context, store, room),
-                    icon: Icon(
-                      store.isSaved(room)
-                          ? AppIcons.favoriteRounded
-                          : AppIcons.favoriteBorderRounded,
-                      color: AppColors.accent,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            Container(
-              margin: const EdgeInsets.fromLTRB(20, 16, 20, 110),
+            _RoomCover(room: room, store: store),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 19, 20, 30),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(20),
-                    decoration: BoxDecoration(
-                      color: AppColors.surface,
-                      borderRadius: BorderRadius.circular(AppRadii.card),
-                      boxShadow: AppShadows.card,
+                  Text(
+                    room.title,
+                    style: AppType.pageTitle.copyWith(
+                      fontSize: 24,
+                      letterSpacing: -.62,
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          room.title,
-                          style: const TextStyle(
-                            fontSize: 28,
-                            fontWeight: FontWeight.w800,
-                            height: 1.08,
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          room.price,
-                          style: const TextStyle(
-                            fontSize: 22,
-                            color: AppColors.accent,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        const SizedBox(height: 20),
-                        _Info(
-                          AppIcons.locationOnOutlined,
-                          '${room.address}\n${store.distanceLabel(room)}',
-                        ),
-                        _Info(
-                          AppIcons.squareFootRounded,
-                          room.fromNhaTot
-                              ? '${room.area} · Nguồn Nhà Tốt'
-                              : '${room.area} · Ngày vào ở: ${room.availableDate}',
-                        ),
-                        const SizedBox(height: 8),
-                        SizedBox(
-                          width: double.infinity,
-                          child: AppOutlineButton.icon(
-                            onPressed: () => openRoomDirections(context, room),
-                            icon: const Icon(AppIcons.directionsRounded),
-                            label: const Text('Chỉ đường đến phòng'),
-                            style: AppOutlineButton.styleFrom(
-                              foregroundColor: AppColors.accent,
-                              side: const BorderSide(color: AppColors.accent),
-                              shape: AppShape(
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
+                  ),
+                  const SizedBox(height: 10),
+                  Text(room.price, style: AppType.price.copyWith(fontSize: 22)),
+                  const SizedBox(height: 18),
+                  _Info(
+                    AppIcons.placeOutlined,
+                    '${room.address}\n${store.distanceLabel(room)}',
+                  ),
+                  _Info(
+                    AppIcons.squareFootRounded,
+                    [
+                      catalogLabel(context, 'roomTypes', room.type),
+                      room.area,
+                      if (room.fromNhaTot)
+                        'Nguồn Nhà Tốt'
+                      else if (room.availableDate.isNotEmpty)
+                        'Ngày vào ở: ${room.availableDate}',
+                    ].join(' · '),
+                  ),
+                  SizedBox(
+                    width: double.infinity,
+                    child: AppOutlineButton.icon(
+                      onPressed: () => openRoomDirections(context, room),
+                      icon: const Icon(AppIcons.directionsRounded),
+                      label: const Text('Chỉ đường đến phòng'),
+                      style: AppOutlineButton.styleFrom(
+                        foregroundColor: AppColors.pine,
+                      ),
                     ),
                   ),
                   if (room.contactName.isNotEmpty) ...[
+                    const SizedBox(height: 22),
                     Text(
                       'Người đăng: ${room.contactName}',
                       style: const TextStyle(fontWeight: FontWeight.bold),
@@ -262,7 +104,7 @@ class RoomDetailScreen extends StatelessWidget {
                       ),
                     if (room.phone != null)
                       Text('Điện thoại công khai: ${room.phone}'),
-                    Text('Ngày có thể chuyển vào: ${room.availableDate}'),
+
                     if (room.rules.isNotEmpty) Text('Nội quy: ${room.rules}'),
                     if (room.isShared) ...[
                       if (room.availableSlots != null)
@@ -330,7 +172,7 @@ class RoomDetailScreen extends StatelessWidget {
                                       vertical: 9,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: AppColors.softOrange,
+                                      color: AppColors.subtle,
                                       borderRadius: BorderRadius.circular(12),
                                     ),
                                     child: Text(
@@ -433,7 +275,7 @@ class RoomDetailScreen extends StatelessWidget {
                         Text(
                           room.fromNhaTot
                               ? 'Vị trí do Nhà Tốt cung cấp có thể chỉ gần đúng.'
-                              : 'Vị trí tin mẫu chỉ mang tính minh họa.',
+                              : 'Vị trí do người đăng cung cấp. Hãy xác nhận trước khi đến xem.',
                           style: const TextStyle(
                             fontSize: 12,
                             color: AppColors.muted,
@@ -523,7 +365,10 @@ class RoomDetailScreen extends StatelessWidget {
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(20, 10, 20, 14),
                   child: room.sourceUrl != null
-                      ? _OriginalListingButton(url: room.sourceUrl!)
+                      ? SizedBox(
+                          width: double.infinity,
+                          child: _OriginalListingButton(url: room.sourceUrl!),
+                        )
                       : Row(
                           children: [
                             Expanded(
@@ -544,15 +389,9 @@ class RoomDetailScreen extends StatelessWidget {
                                       ),
                                     ),
                                   ),
-                                  style: AppOutlineButton.styleFrom(
-                                    backgroundColor: AppPalette.white,
-                                    foregroundColor: AppColors.accent,
-                                    side: const BorderSide(
-                                      color: AppColors.softOrange,
-                                    ),
-                                    shape: AppShape(
-                                      borderRadius: BorderRadius.circular(14),
-                                    ),
+                                  kind: AppButtonKind.outline,
+                                  style: const AppButtonStyle(
+                                    foregroundColor: AppColors.pine,
                                   ),
                                   child: const Text('Nhắn tin'),
                                 ),
@@ -597,6 +436,102 @@ class RoomDetailScreen extends StatelessWidget {
       );
     },
   );
+}
+
+class _RoomCover extends StatelessWidget {
+  const _RoomCover({required this.room, required this.store});
+  final Room room;
+  final RoomStore store;
+
+  @override
+  Widget build(BuildContext context) {
+    void open() => Navigator.push(
+      context,
+      CupertinoPageRoute(builder: (_) => RoomPhotoGalleryScreen(room: room)),
+    );
+    final saved = store.isSaved(room);
+    final count = room.photos.isEmpty
+        ? RoomPhoto.photoCount
+        : room.photos.length;
+    return SizedBox(
+      height: (MediaQuery.sizeOf(context).width * .74).clamp(208.0, 400.0),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          GestureDetector(
+            onTap: open,
+            child: Semantics(
+              button: true,
+              label: 'Xem ảnh phòng toàn màn hình',
+              child: RoomPhoto(roomId: room.id, photos: room.photos),
+            ),
+          ),
+          Positioned(
+            top: 14,
+            left: 16,
+            child: AppIconButton(
+              tooltip: 'Quay lại',
+              onPressed: () => Navigator.maybePop(context),
+              icon: const Icon(AppIcons.arrowBackRounded),
+            ),
+          ),
+          Positioned(
+            top: 14,
+            right: 16,
+            child: AppIconButton(
+              tooltip: saved ? 'Bỏ lưu phòng' : 'Lưu phòng',
+              onPressed: () => toggleRoomSaved(context, store, room),
+              icon: Icon(
+                saved
+                    ? AppIcons.favoriteRounded
+                    : AppIcons.favoriteBorderRounded,
+                color: saved ? AppColors.accent : AppColors.text,
+              ),
+            ),
+          ),
+          Positioned(
+            bottom: 8,
+            right: 12,
+            child: AppTap(
+              onTap: open,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 48),
+                child: Center(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xE2182E2B),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          AppIcons.photoLibraryOutlined,
+                          size: 16,
+                          color: AppColors.surface,
+                        ),
+                        const SizedBox(width: 7),
+                        Text(
+                          'Xem $count ảnh',
+                          style: AppType.label.copyWith(
+                            color: AppColors.surface,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _OriginalListingButton extends StatelessWidget {
@@ -655,11 +590,9 @@ class _DetailSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     width: double.infinity,
-    padding: const EdgeInsets.all(20),
-    decoration: BoxDecoration(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(AppRadii.card),
-      boxShadow: AppShadows.card,
+    padding: const EdgeInsets.symmetric(vertical: 18),
+    decoration: const BoxDecoration(
+      border: Border(top: BorderSide(color: AppColors.border)),
     ),
     child: child,
   );
@@ -678,10 +611,10 @@ class _SectionTitle extends StatelessWidget {
         width: 36,
         height: 36,
         decoration: BoxDecoration(
-          color: AppColors.softOrange,
+          color: AppColors.subtle,
           borderRadius: BorderRadius.circular(11),
         ),
-        child: Icon(icon, color: AppColors.accent, size: 20),
+        child: Icon(icon, color: AppColors.pine, size: 20),
       ),
       const SizedBox(width: 11),
       Expanded(

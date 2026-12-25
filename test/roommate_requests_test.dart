@@ -225,7 +225,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Trường: Đại học thử nghiệm'), findsOneWidget);
       expect(find.text('0912345678'), findsNothing);
-      await tester.pageBack();
+      await tester.tap(find.byTooltip('Quay lại').first);
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(AppButton, 'Đồng ý trao đổi'));
       await tester.pumpAndSettle();

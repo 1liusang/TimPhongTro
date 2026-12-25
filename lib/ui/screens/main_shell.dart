@@ -9,7 +9,6 @@ import 'home_screen.dart';
 import 'simple_screens.dart';
 import '../interaction_scope.dart';
 import '../preferences_scope.dart';
-import '../widgets/glass_panel.dart';
 import 'preferences_screens.dart';
 
 class MainShell extends StatefulWidget {
@@ -78,81 +77,93 @@ class _BottomBar extends StatelessWidget {
   final int unread;
 
   static const _items = [
-    (AppIcons.homeOutlined, 'Trang chủ'),
-    (AppIcons.favoriteBorderRounded, 'Đã lưu'),
-    (AppIcons.addRounded, 'Đăng tin'),
-    (AppIcons.chatBubbleOutlineRounded, 'Tin nhắn'),
-    (AppIcons.personOutlineRounded, 'Cá nhân'),
+    (CupertinoIcons.house, CupertinoIcons.house_fill, 'Trang chủ'),
+    (CupertinoIcons.heart, CupertinoIcons.heart_fill, 'Đã lưu'),
+    (CupertinoIcons.add, CupertinoIcons.add, 'Đăng tin'),
+    (CupertinoIcons.chat_bubble, CupertinoIcons.chat_bubble_fill, 'Tin nhắn'),
+    (CupertinoIcons.person, CupertinoIcons.person_fill, 'Cá nhân'),
   ];
 
   @override
   Widget build(BuildContext context) {
-    final compact = MediaQuery.sizeOf(context).width < 360;
-    return Container(
-      key: const ValueKey('floating-navigation'),
-      margin: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(AppRadii.navigation),
-        boxShadow: AppShadows.floating,
-      ),
-      child: GlassPanel(
-        radius: AppRadii.navigation,
-        shadows: const [],
-        padding: const EdgeInsets.all(6),
+    final media = MediaQuery.of(context);
+    final compact = media.size.width < 355 || media.textScaler.scale(11) > 13;
+    return Center(
+      heightFactor: 1,
+      child: Container(
+        key: const ValueKey('floating-navigation'),
+        margin: const EdgeInsets.fromLTRB(12, 6, 12, 10),
+        constraints: const BoxConstraints(maxWidth: 540),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(AppRadii.navigation),
+          boxShadow: AppShadows.floating,
+        ),
         child: Row(
           children: List.generate(_items.length, (i) {
             final selected = index == i;
             final item = _items[i];
+            final color = selected ? AppColors.accent : AppColors.muted;
+            void action() => onChanged(i);
             return Expanded(
-              flex: selected && !compact ? 2 : 1,
               child: Semantics(
                 selected: selected,
-                label: item.$2,
-                onTap: () => onChanged(i),
+                label: item.$3,
+                value: i == 3 && unread > 0 ? '$unread tin chưa đọc' : null,
+                onTap: action,
                 excludeSemantics: true,
                 button: true,
                 child: AppTap(
-                  onTap: () => onChanged(i),
-                  child: AnimatedContainer(
-                    duration: MediaQuery.disableAnimationsOf(context)
-                        ? Duration.zero
-                        : const Duration(milliseconds: 240),
-                    curve: Curves.easeOutCubic,
-                    constraints: const BoxConstraints(minHeight: 52),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 12,
-                    ),
-                    decoration: BoxDecoration(
-                      color: selected ? AppColors.text : AppPalette.transparent,
-                      borderRadius: BorderRadius.circular(32),
-                    ),
-                    child: Row(
+                  onTap: action,
+                  child: SizedBox(
+                    height: 58,
+                    child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         AppBadge(
                           isLabelVisible: i == 3 && unread > 0,
                           label: Text(unread > 99 ? '99+' : '$unread'),
-                          child: Icon(
-                            item.$1,
-                            size: 22,
-                            color: selected
-                                ? AppColors.softGreen
-                                : AppColors.text,
-                          ),
+                          child: i == 2
+                              ? AnimatedContainer(
+                                  duration: media.disableAnimations
+                                      ? Duration.zero
+                                      : const Duration(milliseconds: 180),
+                                  width: compact ? 42 : 33,
+                                  height: compact ? 42 : 33,
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(
+                                      compact ? 16 : 12,
+                                    ),
+                                    color: selected
+                                        ? AppColors.text
+                                        : AppColors.accent,
+                                  ),
+                                  child: const Icon(
+                                    CupertinoIcons.plus,
+                                    size: 23,
+                                    color: AppColors.surface,
+                                  ),
+                                )
+                              : Icon(
+                                  selected ? item.$2 : item.$1,
+                                  size: 23,
+                                  color: color,
+                                ),
                         ),
-                        if (selected && !compact) ...[
-                          const SizedBox(width: 7),
-                          Flexible(
-                            child: Text(
-                              item.$2,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: AppColors.softGreen,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                              ),
+                        if (!compact) ...[
+                          SizedBox(height: i == 2 ? 1 : 5),
+                          Text(
+                            item.$3,
+                            maxLines: 1,
+                            style: TextStyle(
+                              height: 1.2,
+                              fontSize: 10.5,
+                              letterSpacing: -.18,
+                              fontWeight: selected
+                                  ? FontWeight.w700
+                                  : FontWeight.w600,
+                              color: color,
                             ),
                           ),
                         ],

@@ -19,8 +19,16 @@ class _RoomSearchScreenState extends State<RoomSearchScreen> {
     text: widget.store.query,
   );
 
+  final _results = ScrollController();
+
+  void _changeQuery(String value) {
+    if (_results.hasClients) _results.jumpTo(0);
+    widget.store.setQuery(value);
+  }
+
   @override
   void dispose() {
+    _results.dispose();
     _controller.dispose();
     super.dispose();
   }
@@ -33,141 +41,150 @@ class _RoomSearchScreenState extends State<RoomSearchScreen> {
       animation: widget.store,
       builder: (context, _) {
         final rooms = widget.store.rooms;
-        return ListView(
-          padding: const EdgeInsets.fromLTRB(20, 18, 20, 30),
+        return Column(
           children: [
-            AppField(
-              controller: _controller,
-              autofocus: true,
-              onChanged: widget.store.setQuery,
-              textInputAction: TextInputAction.search,
-              decoration: AppInput(
-                hintText: 'Tìm trường, khu vực, tên đường, tiện nghi...',
-                hintStyle: const TextStyle(fontSize: 13),
-                prefixIcon: const Icon(AppIcons.searchRounded),
-                suffixIcon: _controller.text.isEmpty
-                    ? null
-                    : AppIconButton(
-                        tooltip: 'Xóa từ khóa',
-                        onPressed: () {
-                          _controller.clear();
-                          widget.store.setQuery('');
-                        },
-                        icon: const Icon(AppIcons.closeRounded),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 10, 20, 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: AppField(
+                      controller: _controller,
+                      autofocus: true,
+                      onChanged: _changeQuery,
+                      textInputAction: TextInputAction.search,
+                      onSubmitted: (_) => FocusScope.of(context).unfocus(),
+                      decoration: AppInput(
+                        hintText: 'Tên đường, khu vực, tiện nghi',
+                        prefixIcon: const Icon(CupertinoIcons.search),
+                        suffixIcon: _controller.text.isEmpty
+                            ? null
+                            : AppIconButton(
+                                tooltip: 'Xóa từ khóa',
+                                onPressed: () {
+                                  _controller.clear();
+                                  _changeQuery('');
+                                },
+                                icon: const Icon(
+                                  CupertinoIcons.xmark_circle_fill,
+                                  size: 18,
+                                  color: AppColors.muted,
+                                ),
+                              ),
                       ),
-                filled: true,
-                fillColor: AppColors.surface,
-                border: AppInputBorder(
-                  borderRadius: BorderRadius.circular(16),
-                  borderSide: const BorderSide(color: AppColors.border),
-                ),
-              ),
-            ),
-            const SizedBox(height: 15),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                AppOutlineButton.icon(
-                  onPressed: () => showRoomFilters(context, widget.store),
-                  icon: const Icon(AppIcons.tuneRounded, size: 18),
-                  label: Text(widget.store.hasFilters ? 'Bộ lọc •' : 'Bộ lọc'),
-                ),
-                AppMenu<RoomSort>(
-                  onSelected: widget.store.setSort,
-                  itemBuilder: (_) => const [
-                    AppMenuItem(
-                      value: RoomSort.newest,
-                      child: Text('Mới nhất'),
-                    ),
-                    AppMenuItem(
-                      value: RoomSort.priceLow,
-                      child: Text('Giá tăng dần'),
-                    ),
-                    AppMenuItem(
-                      value: RoomSort.priceHigh,
-                      child: Text('Giá giảm dần'),
-                    ),
-                    AppMenuItem(
-                      value: RoomSort.nearest,
-                      child: Text('Gần nhất'),
-                    ),
-                  ],
-                  child: const AppChip(
-                    avatar: Icon(AppIcons.sortRounded, size: 18),
-                    label: Text('Sắp xếp'),
-                  ),
-                ),
-                AppIconButton.filledTonal(
-                  tooltip: 'Xem trên bản đồ',
-                  onPressed: () => Navigator.push(
-                    context,
-                    CupertinoPageRoute(
-                      builder: (_) => RoomMapScreen(store: widget.store),
                     ),
                   ),
-                  icon: const Icon(AppIcons.mapOutlined),
-                ),
-              ],
-            ),
-            if (widget.store.hasFilters) ...[
-              const SizedBox(height: 5),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: AppTextButton(
-                  onPressed: widget.store.clearFilters,
-                  child: const Text('Xóa bộ lọc'),
-                ),
-              ),
-            ],
-            const SizedBox(height: 16),
-            Text(
-              '${rooms.length} kết quả',
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
-            ),
-            if (widget.store.sort == RoomSort.priceLow ||
-                widget.store.sort == RoomSort.priceHigh)
-              const Padding(
-                padding: EdgeInsets.only(top: 4),
-                child: Text(
-                  'Giá phòng và giá ở ghép có đơn vị khác nhau.',
-                  style: TextStyle(color: AppColors.muted, fontSize: 12),
-                ),
-              ),
-            const SizedBox(height: 12),
-            if (rooms.isEmpty)
-              Container(
-                padding: const EdgeInsets.all(22),
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  boxShadow: AppShadows.card,
-                  borderRadius: BorderRadius.circular(AppRadii.card),
-                ),
-                child: Column(
-                  children: [
-                    const Icon(
-                      AppIcons.searchOffRounded,
-                      size: 38,
-                      color: AppColors.muted,
+                  const SizedBox(width: 8),
+                  AppIconButton(
+                    tooltip: 'Bộ lọc',
+                    onPressed: () {
+                      FocusScope.of(context).unfocus();
+                      showRoomFilters(context, widget.store);
+                    },
+                    style: const AppButtonStyle(
+                      backgroundColor: AppColors.text,
+                      foregroundColor: AppColors.surface,
                     ),
-                    const SizedBox(height: 8),
-                    const Text('Chưa tìm thấy phòng phù hợp'),
-                    const SizedBox(height: 6),
-                    const Text('Thử từ khóa khác hoặc mở rộng bộ lọc.'),
-                    AppTextButton(
-                      onPressed: () {
-                        _controller.clear();
-                        widget.store.setQuery('');
-                        widget.store.clearFilters();
-                      },
-                      child: const Text('Xóa tìm kiếm và bộ lọc'),
-                    ),
-                  ],
-                ),
-              )
-            else
-              ...rooms.map((room) => RoomCard(room: room, store: widget.store)),
+                    icon: const Icon(CupertinoIcons.slider_horizontal_3),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: ListView.builder(
+                controller: _results,
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                itemCount: rooms.length + 1,
+                itemBuilder: (context, index) {
+                  if (index > 0) {
+                    return RoomCard(
+                      room: rooms[index - 1],
+                      store: widget.store,
+                    );
+                  }
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(
+                            '${rooms.length} kết quả',
+                            style: AppType.itemTitle,
+                          ),
+                          RoomSortControl(store: widget.store),
+                          AppIconButton(
+                            tooltip: 'Xem trên bản đồ',
+                            icon: const Icon(
+                              CupertinoIcons.map,
+                              color: AppColors.pine,
+                            ),
+                            onPressed: () {
+                              FocusScope.of(context).unfocus();
+                              Navigator.push(
+                                context,
+                                CupertinoPageRoute(
+                                  builder: (_) =>
+                                      RoomMapScreen(store: widget.store),
+                                ),
+                              );
+                            },
+                          ),
+                        ],
+                      ),
+                      if (widget.store.sort == RoomSort.priceLow ||
+                          widget.store.sort == RoomSort.priceHigh)
+                        const Text(
+                          'Giá thuê tính theo phòng, giá ở ghép tính theo người.',
+                          style: AppType.supporting,
+                        ),
+                      if (widget.store.hasFilters)
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: AppTextButton.icon(
+                            onPressed: widget.store.clearFilters,
+                            style: AppTextButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(vertical: 8),
+                            ),
+                            icon: const Icon(
+                              CupertinoIcons.xmark_circle,
+                              size: 17,
+                            ),
+                            label: const Text('Xóa bộ lọc'),
+                          ),
+                        ),
+                      if (widget.store.loading)
+                        const AppLoading()
+                      else if (widget.store.error case final message?)
+                        AppListRow(
+                          title: Text(message),
+                          trailing: AppTextButton(
+                            onPressed: widget.store.loadPublicRooms,
+                            child: const Text('Thử lại'),
+                          ),
+                        )
+                      else if (rooms.isEmpty)
+                        AppEmptyState(
+                          icon: CupertinoIcons.search,
+                          title: 'Chưa tìm thấy phòng phù hợp',
+                          message: 'Thử từ khóa khác hoặc mở rộng bộ lọc.',
+                          action: AppOutlineButton(
+                            onPressed: () {
+                              _controller.clear();
+                              _changeQuery('');
+                              widget.store.clearFilters();
+                            },
+                            child: const Text('Xóa tìm kiếm và bộ lọc'),
+                          ),
+                        ),
+                    ],
+                  );
+                },
+              ),
+            ),
           ],
         );
       },

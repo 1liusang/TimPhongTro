@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import '../kit.dart';
+import '../design_system.dart';
 
 import 'package:video_player/video_player.dart';
 
@@ -180,7 +181,7 @@ class _ReportEvidenceViewerState extends State<ReportEvidenceViewer>
                               : (value.position.inMilliseconds /
                                         value.duration.inMilliseconds)
                                     .clamp(0, 1),
-                          activeColor: const Color(0xFFD94B33),
+                          activeColor: AppColors.accent,
                           onChanged: value.duration.inMilliseconds <= 0
                               ? null
                               : (position) => controller!.seekTo(

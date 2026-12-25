@@ -50,8 +50,8 @@ void main() {
         ),
       ),
     );
-    expect(find.text('PHÒNG TRỌ · PHƯỜNG 6'), findsOneWidget);
-    expect(find.text('Phòng trọ · Phường 6'), findsOneWidget);
+    expect(find.text('Phòng trọ · Phường 6'), findsNWidgets(2));
+    expect(find.text('PHÒNG TRỌ · PHƯỜNG 6'), findsNothing);
     expect(find.text('NHÀ TỐT'), findsNothing);
     expect(find.text('Nhà Tốt'), findsNothing);
     expect(tester.takeException(), isNull);

@@ -1,4 +1,5 @@
 import '../kit.dart';
+import '../design_system.dart';
 
 import '../../state/notification_store.dart';
 import '../../state/room_store.dart';
@@ -162,16 +163,33 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               ),
             if (store.items.isEmpty && !store.loading && store.error == null)
               const Padding(
-                padding: EdgeInsets.all(32),
-                child: Center(child: Text('Bạn chưa có thông báo.')),
+                padding: EdgeInsets.all(20),
+                child: AppEmptyState(
+                  icon: CupertinoIcons.bell,
+                  title: 'Bạn chưa có thông báo.',
+                  message:
+                      'Lịch hẹn, tin nhắn và cập nhật tin đăng sẽ hiện ở đây.',
+                ),
               ),
             for (final item in store.items)
               AppListRow(
                 enabled: !opening,
-                leading: Icon(
-                  item.read
-                      ? AppIcons.notificationsNone
-                      : AppIcons.notificationsActive,
+                leading: Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: item.read ? AppColors.subtle : AppColors.softGreen,
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                  child: Icon(switch (item.kind) {
+                    'listing' => CupertinoIcons.house,
+                    'appointment' => CupertinoIcons.calendar,
+                    'message' => CupertinoIcons.chat_bubble,
+                    'roommate' => CupertinoIcons.person_2,
+                    'account' => CupertinoIcons.person,
+                    'environment' => CupertinoIcons.flag,
+                    _ => CupertinoIcons.bell,
+                  }, color: item.read ? AppColors.muted : AppColors.pine),
                 ),
                 title: Text(
                   item.title,
