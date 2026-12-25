@@ -5,10 +5,16 @@ import '../../models/search_place.dart';
 import '../../services/place_search.dart';
 import '../../state/room_store.dart';
 import '../map_location.dart';
+import '../widgets/search_area_preview.dart';
 import 'location_picker_screen.dart';
 import '../catalog_scope.dart';
 
 import 'package:latlong2/latlong.dart';
+
+double? _parseRadius(String? text) {
+  final value = double.tryParse((text ?? '').trim().replaceAll(',', '.'));
+  return value != null && value.isFinite && value > 0 ? value : null;
+}
 
 class SearchAreaScreen extends StatefulWidget {
   const SearchAreaScreen({super.key, required this.store, this.placeSearch});
@@ -19,6 +25,8 @@ class SearchAreaScreen extends StatefulWidget {
 }
 
 class _SearchAreaScreenState extends State<SearchAreaScreen> {
+  final scroll = ScrollController();
+  final radiusField = GlobalKey<FormFieldState<String>>();
   final query = TextEditingController();
   final customRadius = TextEditingController();
   final form = GlobalKey<FormState>();
@@ -28,37 +36,70 @@ class _SearchAreaScreenState extends State<SearchAreaScreen> {
   List<SearchPlace> results = [];
   bool loading = false, locating = false;
   bool searched = false;
+  late bool customEdited;
   String? error;
   int requestId = 0;
 
   @override
   void initState() {
     super.initState();
-    customRadius.text = radius.toString();
+    customEdited = custom;
+    customRadius.text = radius == radius.roundToDouble()
+        ? radius.toInt().toString()
+        : radius.toString().replaceAll('.', ',');
   }
 
   @override
   void dispose() {
+    scroll.dispose();
     query.dispose();
     customRadius.dispose();
     super.dispose();
   }
 
+  double? get draftRadius => custom ? _parseRadius(customRadius.text) : radius;
+
+  void _resetResults() {
+    requestId++;
+    results = [];
+    loading = false;
+    searched = false;
+    error = null;
+    locating = false;
+  }
+
+  void _showTop() {
+    if (scroll.hasClients) scroll.jumpTo(0);
+  }
+
+  void selectPlace(SearchPlace place) {
+    FocusScope.of(context).unfocus();
+    setState(() {
+      selected = place;
+      query.clear();
+      _resetResults();
+    });
+    _showTop();
+  }
+
   Future<void> search([String? text]) async {
     final term = (text ?? query.text).trim();
+    _showTop();
     if (term.length < 2) {
-      setState(() => error = 'Nhập ít nhất 2 ký tự để tìm địa điểm.');
+      setState(() {
+        _resetResults();
+        error = 'Nhập ít nhất 2 ký tự để tìm địa điểm.';
+      });
       return;
     }
     FocusScope.of(context).unfocus();
     query.text = term;
-    final currentRequest = ++requestId;
     setState(() {
+      _resetResults();
       loading = true;
       searched = true;
-      results = [];
-      error = null;
     });
+    final currentRequest = requestId;
     try {
       final places = await (widget.placeSearch ?? PlaceSearch()).search(term);
       if (mounted && currentRequest == requestId) {
@@ -68,7 +109,7 @@ class _SearchAreaScreenState extends State<SearchAreaScreen> {
       if (mounted && currentRequest == requestId) {
         setState(
           () => error =
-              'Không tìm được địa điểm. Hãy thử lại hoặc chọn mốc trên bản đồ.',
+              'Không tải được địa điểm. Thử lại hoặc chọn mốc trên bản đồ.',
         );
       }
     } finally {
@@ -80,12 +121,17 @@ class _SearchAreaScreenState extends State<SearchAreaScreen> {
 
   Future<void> locate() async {
     if (locating) return;
-    setState(() => locating = true);
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _resetResults();
+      locating = true;
+    });
+    final currentRequest = requestId;
     try {
       final point = await MapLocation.current(refresh: true);
-      if (mounted) {
-        setState(
-          () => selected = SearchPlace(
+      if (mounted && currentRequest == requestId) {
+        selectPlace(
+          SearchPlace(
             'Vị trí hiện tại',
             'Vị trí thiết bị tại thời điểm chọn',
             point,
@@ -93,17 +139,23 @@ class _SearchAreaScreenState extends State<SearchAreaScreen> {
         );
       }
     } catch (error) {
-      if (mounted) {
+      if (mounted && currentRequest == requestId) {
         AppMessenger.of(context)
             .showSnackBar(AppNotice(content: Text('$error')));
       }
     } finally {
-      if (mounted) setState(() => locating = false);
+      if (mounted && currentRequest == requestId) {
+        setState(() => locating = false);
+      }
     }
   }
 
   Future<void> pickOnMap() async {
-    final point = await Navigator.push(
+    FocusScope.of(context).unfocus();
+    if (locating) {
+      setState(_resetResults);
+    }
+    final point = await Navigator.push<LatLng>(
       context,
       CupertinoPageRoute(
         builder: (_) => LocationPickerScreen(
@@ -115,8 +167,8 @@ class _SearchAreaScreenState extends State<SearchAreaScreen> {
       ),
     );
     if (point != null && mounted) {
-      setState(
-        () => selected = SearchPlace(
+      selectPlace(
+        SearchPlace(
           query.text.trim().isEmpty ? 'Mốc trên bản đồ' : query.text.trim(),
           'Vị trí chọn thủ công trên bản đồ',
           point,
@@ -125,200 +177,673 @@ class _SearchAreaScreenState extends State<SearchAreaScreen> {
     }
   }
 
-  Widget placeTile(SearchPlace place) => AppListRow(
-    leading: const Icon(CupertinoIcons.placemark),
-    title: Text(place.name),
-    subtitle: Text(place.address),
-    trailing: selected.point == place.point && selected.name == place.name
-        ? const Icon(
-            CupertinoIcons.check_mark_circled_solid,
-            color: AppColors.accentStrong,
-          )
-        : null,
-    onTap: () {
-      FocusScope.of(context).unfocus();
-      setState(() {
-        selected = place;
-        results = [];
-        searched = false;
-        error = null;
-        requestId++;
-        loading = false;
-      });
-    },
-  );
+  void confirm() {
+    final km = draftRadius;
+    if (!form.currentState!.validate() || km == null) {
+      final field = radiusField.currentContext;
+      if (field != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (field.mounted) Scrollable.ensureVisible(field, alignment: .5);
+        });
+      }
+      return;
+    }
+    widget.store.setSearchPlace(selected, km);
+    Navigator.pop(context);
+  }
 
-  @override
-  Widget build(BuildContext context) => AppPage(
-    appBar: AppHeader(title: const Text('Chọn trường hoặc khu vực')),
-    body: Form(
-      key: form,
-      child: ListView(
-        padding: const EdgeInsets.all(20),
+  Widget _searchField() => AppField(
+    controller: query,
+    searchBar: true,
+    textInputAction: TextInputAction.search,
+    onChanged: (_) => setState(_resetResults),
+    onSubmitted: (_) => search(),
+    decoration: AppInput(
+      hintText: 'Tên trường hoặc địa chỉ',
+      suffixIcon: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          AppField(
-            controller: query,
-            textInputAction: TextInputAction.search,
-            onChanged: (_) {
-              requestId++;
-              setState(() {
-                loading = false;
-                searched = false;
-                results = [];
-                error = null;
-              });
-            },
-            onSubmitted: (_) => search(),
-            decoration: AppInput(
-              labelText: 'Tên trường hoặc địa chỉ',
-              suffixIcon: AppIconButton(
-                tooltip: 'Tìm địa điểm',
-                onPressed: () => search(),
-                icon: const Icon(AppIcons.search),
+          if (query.text.isNotEmpty)
+            AppIconButton(
+              tooltip: 'Xóa tìm kiếm',
+              style: const AppButtonStyle(
+                backgroundColor: AppPalette.transparent,
               ),
-            ),
-          ),
-          if (loading) const AppLoading(),
-          if (error != null) ...[
-            Text(error!),
-            AppTextButton(
-              onPressed: () => search(),
-              child: const Text('Thử lại'),
-            ),
-          ],
-          if (searched && !loading && error == null && results.isEmpty)
-            const Text(
-              'Chưa tìm thấy địa điểm. Thử thêm tên thành phố hoặc chọn trên bản đồ.',
-            ),
-          ...results.map(placeTile),
-          AppListRow(
-            leading: locating
-                ? const SizedBox(
-                    width: 22,
-                    height: 22,
-                    child: AppSpinner(strokeWidth: 2),
-                  )
-                : const Icon(AppIcons.myLocation),
-            title: const Text('Dùng vị trí hiện tại'),
-            onTap: locating ? null : locate,
-          ),
-          AppListRow(
-            leading: const Icon(AppIcons.mapOutlined),
-            title: const Text('Chọn mốc trên bản đồ'),
-            onTap: pickOnMap,
-          ),
-          const SizedBox(height: 16),
-          const Text('Mốc đang chọn', style: AppType.itemTitle),
-          const SizedBox(height: 10),
-          AppPanel(
-            color: AppColors.secondarySurface,
-            child: placeTile(selected),
-          ),
-          const SizedBox(height: 20),
-          const Text('Bán kính tìm kiếm', style: AppType.itemTitle),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final value in [1.0, 3.0, 5.0])
-                AppChip(
-                  label: Text('${value.toInt()} km'),
-                  selected: !custom && radius == value,
-                  onSelected: (_) => setState(() {
-                    radius = value;
-                    custom = false;
-                  }),
-                ),
-              AppChip(
-                label: const Text('Tùy chỉnh'),
-                selected: custom,
-                onSelected: (_) => setState(() => custom = true),
-              ),
-            ],
-          ),
-          if (custom)
-            AppFormField(
-              controller: customRadius,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
-              decoration: const AppInput(labelText: 'Bán kính (km)'),
-              validator: (text) {
-                final value = double.tryParse(
-                  (text ?? '').replaceAll(',', '.'),
-                );
-                return value == null || !value.isFinite || value <= 0
-                    ? 'Nhập bán kính lớn hơn 0.'
-                    : null;
+              onPressed: () {
+                query.clear();
+                setState(_resetResults);
               },
+              icon: const Icon(
+                CupertinoIcons.xmark_circle_fill,
+                color: AppColors.muted,
+                size: 19,
+              ),
             ),
-          const SizedBox(height: 16),
-          const CatalogRefreshAction(),
-          if (catalogEntries(context, 'schools').any(
-            (e) => '${e.label} ${e.address}'.toLowerCase().contains(
-              query.text.trim().toLowerCase(),
-            ),
-          )) ...[
-            const Text(
-              'Trường trong danh mục',
-              style: TextStyle(fontWeight: FontWeight.bold),
-            ),
-            for (final school
-                in catalogEntries(context, 'schools')
-                    .where(
-                      (e) => '${e.label} ${e.address}'.toLowerCase().contains(
-                        query.text.trim().toLowerCase(),
-                      ),
-                    )
-                    .take(15))
-              placeTile(
-                SearchPlace(
-                  school.label,
-                  school.address,
-                  LatLng(school.latitude!, school.longitude!),
+          Padding(
+            padding: const EdgeInsets.only(right: 3),
+            child: AppIconButton(
+              tooltip: 'Tìm địa điểm',
+              style: const AppButtonStyle(
+                backgroundColor: AppPalette.transparent,
+              ),
+              onPressed: loading ? null : () => search(),
+              icon: Container(
+                width: 42,
+                height: 42,
+                decoration: const BoxDecoration(
+                  color: AppColors.accent,
+                  shape: BoxShape.circle,
                 ),
+                alignment: Alignment.center,
+                child: loading
+                    ? const AppSpinner(color: AppColors.surface)
+                    : const Icon(
+                        CupertinoIcons.search,
+                        color: AppColors.surface,
+                        size: 20,
+                      ),
               ),
-          ],
-          if (!searched) ...[
-            const Text(
-              'Tìm trường',
-              style: TextStyle(fontWeight: FontWeight.bold),
             ),
-            for (final name in ['Đại học Đà Lạt'])
-              AppListRow(
-                leading: const Icon(AppIcons.schoolOutlined),
-                title: Text(name),
-                onTap: () => search(name),
-              ),
-            if (widget.store.recentPlaces.isNotEmpty) ...[
-              const Text(
-                'Khu vực gần đây',
-                style: TextStyle(fontWeight: FontWeight.bold),
-              ),
-              ...widget.store.recentPlaces.map(placeTile),
-            ],
-          ],
-          const SizedBox(height: 16),
-          const Text(
-            'Khoảng cách tính theo đường thẳng. Dữ liệu địa điểm © OpenStreetMap contributors, Photon.',
           ),
         ],
       ),
     ),
-    bottomNavigationBar: SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
+  );
+
+  Widget _placeRow(SearchPlace place, IconData icon) => _PlaceRow(
+    title: place.name,
+    address: place.address,
+    selected: selected.point == place.point && selected.name == place.name,
+    icon: icon,
+    onTap: () => selectPlace(place),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final catalog = CatalogScope.of(context);
+    final term = RoomStore.normalizeSearchText(query.text);
+    bool matches(String value) =>
+        RoomStore.normalizeSearchText(value).contains(term);
+    final schools = catalogEntries(context, 'schools')
+        .where(
+          (school) =>
+              school.latitude != null &&
+              school.longitude != null &&
+              matches('${school.label} ${school.address}'),
+        )
+        .take(15)
+        .toList();
+    const suggested = 'Đại học Đà Lạt';
+    final suggest =
+        !searched &&
+        matches(suggested) &&
+        !schools.any(
+          (school) =>
+              school.label.trim().toLowerCase() == suggested.toLowerCase(),
+        );
+    final recent = widget.store.recentPlaces
+        .where(
+          (place) =>
+              place.point != selected.point &&
+              matches('${place.name} ${place.address}'),
+        )
+        .toList();
+    final editing = term.isNotEmpty;
+    final km = draftRadius;
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    final short = MediaQuery.sizeOf(context).height - keyboard < 400;
+    final confirmation = _AreaConfirmation(
+      store: widget.store,
+      selected: selected,
+      km: km,
+      confirm: locating ? null : confirm,
+    );
+    final schoolSection = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            const Expanded(
+              child: Text('Trường học', style: AppType.sectionTitle),
+            ),
+            if (catalog != null)
+              AppIconButton(
+                tooltip: 'Tải lại danh mục',
+                style: const AppButtonStyle(
+                  backgroundColor: AppPalette.transparent,
+                ),
+                onPressed: catalog.loading ? null : catalog.load,
+                icon: catalog.loading
+                    ? const AppSpinner()
+                    : const Icon(
+                        CupertinoIcons.refresh,
+                        size: 21,
+                        color: AppColors.accentStrong,
+                      ),
+              ),
+          ],
+        ),
+        if (catalog?.error != null)
+          const Padding(
+            padding: EdgeInsets.only(bottom: 8),
+            child: Text(
+              'Chưa tải được danh mục trường. Hãy thử lại.',
+              style: AppType.supporting,
+            ),
+          ),
+        if (schools.isNotEmpty || suggest)
+          _PlaceGroup(
+            children: [
+              for (final school in schools)
+                _placeRow(
+                  SearchPlace(
+                    school.label,
+                    school.address,
+                    LatLng(school.latitude!, school.longitude!),
+                  ),
+                  AppIcons.schoolOutlined,
+                ),
+              if (suggest)
+                _PlaceRow(
+                  title: suggested,
+                  icon: AppIcons.schoolOutlined,
+                  onTap: () => search(suggested),
+                ),
+            ],
+          )
+        else if (catalog?.error == null && catalog?.loading == false)
+          const Text(
+            'Tìm theo tên trường hoặc chọn mốc trên bản đồ.',
+            style: AppType.supporting,
+          ),
+      ],
+    );
+    return AppPage(
+      statusBarBackground: AppColors.header,
+      appBar: const AppHeader(
+        backgroundColor: AppColors.header,
+        title: Text('Chọn trường hoặc khu vực'),
+      ),
+      body: SingleChildScrollView(
+        controller: scroll,
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        child: Form(
+          key: form,
+          child: Stack(
+            children: [
+              const Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                height: 174,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(gradient: AppColors.headerWash),
+                ),
+              ),
+              Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 620),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _searchField(),
+                        if (error != null ||
+                            (searched && !loading && results.isEmpty)) ...[
+                          const SizedBox(height: 12),
+                          Text(
+                            error ?? 'Chưa tìm thấy địa điểm. Thử thêm tên thành phố hoặc chọn trên bản đồ.',
+                            style: AppType.supporting.copyWith(
+                              color: error == null
+                                  ? AppColors.muted
+                                  : AppColors.danger,
+                            ),
+                          ),
+                          if (error != null && searched)
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: AppTextButton(
+                                onPressed: () => search(),
+                                child: const Text('Thử lại'),
+                              ),
+                            ),
+                        ],
+                        if (editing && (suggest || schools.isNotEmpty)) ...[
+                          const SizedBox(height: 8),
+                          schoolSection,
+                        ],
+                        if (results.isNotEmpty) ...[
+                          const SizedBox(height: 18),
+                          const Text(
+                            'Chọn một địa điểm',
+                            style: AppType.itemTitle,
+                          ),
+                          const SizedBox(height: 8),
+                          _PlaceGroup(
+                            children: [
+                              for (final place in results)
+                                _placeRow(place, CupertinoIcons.placemark),
+                            ],
+                          ),
+                        ],
+                        const SizedBox(height: 14),
+                        _AreaActions(
+                          locating: locating,
+                          locate: locate,
+                          pick: pickOnMap,
+                        ),
+                        if (!editing) ...[
+                          const SizedBox(height: 18),
+                          _SelectionPanel(
+                            place: selected,
+                            radiusKm: km,
+                            custom: custom,
+                            customRadius: customRadius,
+                            radiusField: radiusField,
+                            onChanged: () =>
+                                setState(() => customEdited = true),
+                            onPick: pickOnMap,
+                            onRadius: (value) {
+                              FocusScope.of(context).unfocus();
+                              setState(() {
+                                custom = value == null;
+                                if (value != null) {
+                                  radius = value;
+                                } else if (!customEdited) {
+                                  customRadius.text = radius.toInt().toString();
+                                }
+                              });
+                            },
+                          ),
+                          if (schools.isNotEmpty ||
+                              suggest ||
+                              catalog != null) ...[
+                            const SizedBox(height: 12),
+                            schoolSection,
+                          ],
+                        ],
+                        if (!searched && recent.isNotEmpty) ...[
+                          const SizedBox(height: 20),
+                          const Text(
+                            'Khu vực gần đây',
+                            style: AppType.itemTitle,
+                          ),
+                          const SizedBox(height: 10),
+                          _PlaceGroup(
+                            children: [
+                              for (final place in recent)
+                                _placeRow(place, CupertinoIcons.clock),
+                            ],
+                          ),
+                        ],
+                        const SizedBox(height: 14),
+                        Text(
+                          editing
+                              ? 'Dữ liệu địa điểm © OpenStreetMap contributors, Photon.'
+                              : 'Khoảng cách đường thẳng · Dữ liệu từ Photon',
+                          textAlign: TextAlign.center,
+                          style: AppType.supporting.copyWith(fontSize: 12),
+                        ),
+                        if (short && !editing) ...[
+                          const SizedBox(height: 16),
+                          confirmation,
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+      bottomNavigationBar: short || editing
+          ? null
+          : ColoredBox(
+              color: AppColors.surface,
+              child: SafeArea(
+                top: false,
+                child: Center(
+                  heightFactor: 1,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 620),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                      child: confirmation,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+    );
+  }
+}
+
+class _AreaConfirmation extends StatelessWidget {
+  const _AreaConfirmation({
+    required this.store,
+    required this.selected,
+    required this.km,
+    required this.confirm,
+  });
+  final RoomStore store;
+  final SearchPlace selected;
+  final double? km;
+  final VoidCallback? confirm;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: store,
+    builder: (context, _) {
+      final count = km == null || store.loading || store.error != null
+          ? null
+          : store.countAt(selected, km!);
+      return SizedBox(
+        width: double.infinity,
         child: AppButton(
-          onPressed: () {
-            if (!form.currentState!.validate()) return;
-            final value = custom
-                ? double.parse(customRadius.text.replaceAll(',', '.'))
-                : radius;
-            widget.store.setSearchPlace(selected, value);
-            Navigator.pop(context);
-          },
-          child: const Text('Xác nhận khu vực'),
+          onPressed: confirm,
+          child: Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            alignment: WrapAlignment.center,
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              const Text('Xác nhận khu vực'),
+              if (count != null) ...[
+                const Text('·'),
+                Text('$count phòng', semanticsLabel: '$count phòng phù hợp'),
+              ],
+            ],
+          ),
+        ),
+      );
+    },
+  );
+}
+
+class _SelectionPanel extends StatelessWidget {
+  const _SelectionPanel({
+    required this.place,
+    required this.radiusKm,
+    required this.custom,
+    required this.customRadius,
+    required this.radiusField,
+    required this.onChanged,
+    required this.onPick,
+    required this.onRadius,
+  });
+  final SearchPlace place;
+  final double? radiusKm;
+  final bool custom;
+  final TextEditingController customRadius;
+  final GlobalKey<FormFieldState<String>> radiusField;
+  final VoidCallback onChanged, onPick;
+  final ValueChanged<double?> onRadius;
+
+  @override
+  Widget build(BuildContext context) => AppPanel(
+    clipBehavior: Clip.antiAlias,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SearchAreaPreview(
+          center: place.point,
+          radiusKm: radiusKm,
+          onPick: onPick,
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Semantics(
+                label: 'Mốc đang chọn',
+                selected: true,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(place.name, style: AppType.sectionTitle),
+                          if (place.address.isNotEmpty &&
+                              place.address != place.name) ...[
+                            const SizedBox(height: 3),
+                            Text(place.address, style: AppType.supporting),
+                          ],
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    const Icon(
+                      CupertinoIcons.check_mark_circled_solid,
+                      color: AppColors.accent,
+                      size: 24,
+                    ),
+                  ],
+                ),
+              ),
+              const AppDivider(height: 28),
+              const Text('Bán kính tìm kiếm', style: AppType.itemTitle),
+              const SizedBox(height: 10),
+              LayoutBuilder(
+                builder: (context, bounds) {
+                  final width = bounds.maxWidth;
+                  final scale = MediaQuery.textScalerOf(context).scale(13) / 13;
+                  final singleRow = width >= 286 * scale;
+                  return Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (final value in const <double?>[1, 3, 5, null])
+                        SizedBox(
+                          width: singleRow
+                              ? (width - 18) * (value == null ? .34 : .22)
+                              : (width - 6) / 2,
+                          child: AppChip(
+                            selected: value == null
+                                ? custom
+                                : !custom && radiusKm == value,
+                            selectedColor: AppColors.accent,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 4,
+                              vertical: 8,
+                            ),
+                            label: Center(
+                              child: Text(
+                                value == null
+                                    ? 'Tùy chỉnh'
+                                    : '${value.toInt()} km',
+                                textAlign: TextAlign.center,
+                              ),
+                            ),
+                            onSelected: (_) => onRadius(value),
+                          ),
+                        ),
+                    ],
+                  );
+                },
+              ),
+              if (custom) ...[
+                const SizedBox(height: 12),
+                AppFormField(
+                  key: radiusField,
+                  controller: customRadius,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  textInputAction: TextInputAction.done,
+                  decoration: const AppInput(
+                    labelText: 'Bán kính (km)',
+                    hintText: 'Ví dụ 2,5',
+                    suffixText: 'km',
+                  ),
+                  validator: (text) => _parseRadius(text) == null
+                      ? 'Nhập bán kính lớn hơn 0.'
+                      : null,
+                  onChanged: (_) {
+                    if (radiusField.currentState?.hasError == true) {
+                      radiusField.currentState!.validate();
+                    }
+                    onChanged();
+                  },
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class _AreaActions extends StatelessWidget {
+  const _AreaActions({
+    required this.locating,
+    required this.locate,
+    required this.pick,
+  });
+  final bool locating;
+  final VoidCallback locate, pick;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget action(
+      String title,
+      IconData icon,
+      Color color,
+      VoidCallback? onTap,
+    ) => AppTap(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: 35,
+              height: 35,
+              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+              alignment: Alignment.center,
+              child: onTap == null
+                  ? const AppSpinner()
+                  : Icon(icon, size: 20, color: AppColors.accentStrong),
+            ),
+            const SizedBox(width: 8),
+            Flexible(child: Text(title, style: AppType.label)),
+          ],
+        ),
+      ),
+    );
+    final current = action(
+      locating ? 'Đang định vị…' : 'Vị trí hiện tại',
+      CupertinoIcons.location_fill,
+      AppColors.selectedSurface,
+      locating ? null : locate,
+    );
+    final map = action(
+      'Chọn trên bản đồ',
+      CupertinoIcons.map,
+      AppColors.secondarySurface,
+      pick,
+    );
+    return AppPanel(
+      child: LayoutBuilder(
+        builder: (context, bounds) {
+          final scale = MediaQuery.textScalerOf(context).scale(13) / 13;
+          return bounds.maxWidth < 300 * scale
+              ? Column(children: [current, const AppDivider(height: 1), map])
+              : Row(
+                  children: [
+                    Expanded(child: current),
+                    Container(height: 26, width: 1, color: AppColors.border),
+                    Expanded(child: map),
+                  ],
+                );
+        },
+      ),
+    );
+  }
+}
+
+class _PlaceGroup extends StatelessWidget {
+  const _PlaceGroup({required this.children});
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => AppPanel(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (i, child) in children.indexed) ...[
+          if (i > 0)
+            const Padding(
+              padding: EdgeInsets.only(left: 60),
+              child: AppDivider(height: 1),
+            ),
+          child,
+        ],
+      ],
+    ),
+  );
+}
+
+class _PlaceRow extends StatelessWidget {
+  const _PlaceRow({
+    required this.title,
+    required this.icon,
+    required this.onTap,
+    this.address = '',
+    this.selected = false,
+  });
+  final String title, address;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    selected: selected,
+    child: AppTap(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+        child: Row(
+          children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: selected
+                    ? AppColors.selectedSurface
+                    : AppColors.secondarySurface,
+                borderRadius: BorderRadius.circular(11),
+              ),
+              child: Icon(icon, color: AppColors.accentStrong, size: 20),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: AppType.itemTitle.copyWith(fontSize: 15)),
+                  if (address.isNotEmpty && address != title) ...[
+                    const SizedBox(height: 4),
+                    Text(address, style: AppType.supporting),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Icon(
+              selected
+                  ? CupertinoIcons.check_mark_circled_solid
+                  : CupertinoIcons.chevron_right,
+              size: selected ? 21 : 15,
+              color: selected ? AppColors.accent : AppColors.muted,
+            ),
+          ],
         ),
       ),
     ),

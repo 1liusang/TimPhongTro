@@ -134,11 +134,12 @@ class RoomStore extends ChangeNotifier {
     recentPlaces.clear();
   }
 
-  double distanceKm(Room room) => const Distance(roundResult: false).as(
-    LengthUnit.Kilometer,
-    searchPlace.point,
-    LatLng(room.latitude, room.longitude),
-  );
+  double distanceKm(Room room, {SearchPlace? origin}) =>
+      const Distance(roundResult: false).as(
+        LengthUnit.Kilometer,
+        (origin ?? searchPlace).point,
+        LatLng(room.latitude, room.longitude),
+      );
 
   String distanceLabel(Room room, {bool compact = false}) {
     final km = distanceKm(room).toStringAsFixed(1).replaceAll('.', ',');
@@ -202,16 +203,20 @@ class RoomStore extends ChangeNotifier {
     double? minimumArea,
     DateTime? latestMoveIn,
     int? minimumSlots,
+    SearchPlace? draftPlace,
   }) {
-    final normalizedQuery = _searchText(query);
+    final normalizedQuery = normalizeSearchText(query);
     return _allRooms.where((room) {
       if (type == 'Cho thuê' && room.isShared) return false;
-      if (mapArea != null && !mapArea!.contains(room)) return false;
+      // Committing a new origin clears the viewport filter in setSearchPlace.
+      if (draftPlace == null && mapArea != null && !mapArea!.contains(room)) {
+        return false;
+      }
       if (type != 'Tất cả' && type != 'Cho thuê' && room.type != type) {
         return false;
       }
       if (normalizedQuery.isNotEmpty &&
-          !_searchText(
+          !normalizeSearchText(
             [
               room.title,
               room.address,
@@ -225,7 +230,8 @@ class RoomStore extends ChangeNotifier {
       if (maxPrice != null && _numberIn(room.price) > maxPrice) {
         return false;
       }
-      if (maxDistance != null && distanceKm(room) > maxDistance) {
+      if (maxDistance != null &&
+          distanceKm(room, origin: draftPlace) > maxDistance) {
         return false;
       }
       if (minimumArea case final minimum?) {
@@ -263,22 +269,29 @@ class RoomStore extends ChangeNotifier {
   };
   static final _nonAscii = RegExp(r'[^\x00-\x7F]');
   static final _spaces = RegExp(r'\s+');
-  static String _searchText(String text) => text
+  static String normalizeSearchText(String text) => text
       .trim()
       .toLowerCase()
       .replaceAllMapped(_nonAscii, (m) => _vietnameseLetters[m[0]] ?? m[0]!)
       .replaceAll(_spaces, ' ');
 
+  Iterable<Room> _filteredRooms({SearchPlace? draftPlace, double? radiusKm}) =>
+      matchingRooms(
+        type: selectedFilter,
+        maxPrice: maxPriceMillions,
+        maxDistance: radiusKm ?? maxDistanceKm,
+        draftPlace: draftPlace,
+        amenities: selectedAmenities,
+        minimumArea: minArea,
+        latestMoveIn: moveInBy,
+        minimumSlots: minAvailableSlots,
+      );
+
+  int countAt(SearchPlace place, double radiusKm) =>
+      _filteredRooms(draftPlace: place, radiusKm: radiusKm).length;
+
   List<Room> get rooms {
-    final results = matchingRooms(
-      type: selectedFilter,
-      maxPrice: maxPriceMillions,
-      maxDistance: maxDistanceKm,
-      amenities: selectedAmenities,
-      minimumArea: minArea,
-      latestMoveIn: moveInBy,
-      minimumSlots: minAvailableSlots,
-    ).toList();
+    final results = _filteredRooms().toList();
     switch (sort) {
       case RoomSort.newest:
         break;

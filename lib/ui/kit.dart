@@ -1039,6 +1039,7 @@ class AppInput {
 class AppField extends StatefulWidget {
   const AppField({
     super.key,
+    this.searchBar = false,
     this.controller,
     this.initialValue,
     this.decoration = const AppInput(),
@@ -1058,6 +1059,7 @@ class AppField extends StatefulWidget {
     this.focusNode,
     this.inputFormatters,
   });
+  final bool searchBar;
   final TextEditingController? controller;
   final String? initialValue;
   final AppInput decoration;
@@ -1160,12 +1162,17 @@ class _AppFieldState extends State<AppField> {
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
             decoration: BoxDecoration(
               color: d.fillColor ?? AppColors.surface,
-              borderRadius: BorderRadius.circular(AppRadii.field),
+              borderRadius: BorderRadius.circular(
+                widget.searchBar ? 28 : AppRadii.field,
+              ),
+              boxShadow: widget.searchBar ? AppShadows.control : null,
               border: Border.all(
                 color: d.errorText != null
                     ? AppColors.danger
                     : fieldFocus.hasFocus
                     ? AppColors.accent
+                    : widget.searchBar
+                    ? AppPalette.transparent
                     : AppColors.controlBorder,
                 width: fieldFocus.hasFocus || d.errorText != null ? 1.6 : 1,
               ),

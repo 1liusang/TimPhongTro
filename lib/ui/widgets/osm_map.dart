@@ -16,20 +16,19 @@ LatLng roomPoint(double latitude, double longitude) =>
     LatLng(latitude, longitude);
 
 /// OSM's public tile service requires an identifiable app, caching and visible credit.
-List<Widget> osmBaseLayers() => [
-  TileLayer(
-    urlTemplate: osmTileUrl,
-    userAgentPackageName: 'com.example.doan',
-    tileProvider: NetworkTileProvider(
-      headers: kIsWeb
-          ? null
-          : {'User-Agent': 'TroTot-StudentHousing/1.0 (com.example.doan)'},
-    ),
+TileLayer osmTiles() => TileLayer(
+  urlTemplate: osmTileUrl,
+  userAgentPackageName: 'com.example.doan',
+  tileProvider: NetworkTileProvider(
+    headers: kIsWeb
+        ? null
+        : {'User-Agent': 'TroTot-StudentHousing/1.0 (com.example.doan)'},
   ),
-  osmAttribution(),
-];
+);
 
-Widget osmAttribution() => Align(
+List<Widget> osmBaseLayers() => [osmTiles(), osmAttribution()];
+
+Widget osmAttribution({bool compact = false}) => Align(
   alignment: Alignment.bottomRight,
   child: SafeArea(
     top: false,
@@ -40,18 +39,38 @@ Widget osmAttribution() => Align(
         Uri.parse('https://www.openstreetmap.org/copyright'),
         mode: LaunchMode.externalApplication,
       ),
-      child: Container(
-        constraints: const BoxConstraints(minHeight: 48),
-        height: 48,
-        padding: const EdgeInsets.all(8),
-        color: const Color(0xEFFFFFFF),
-        alignment: Alignment.centerRight,
-        width: 210,
-        child: const Text(
-          '© OpenStreetMap contributors',
-          style: TextStyle(fontSize: 12, color: AppColors.text),
-        ),
-      ),
+      child: compact
+          ? ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: Align(
+                widthFactor: 1,
+                heightFactor: 1,
+                alignment: Alignment.bottomRight,
+                child: Container(
+                  color: AppColors.clearSurface,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 3,
+                  ),
+                  child: const Text(
+                    '© OpenStreetMap contributors',
+                    style: TextStyle(fontSize: 10, color: AppColors.text),
+                  ),
+                ),
+              ),
+            )
+          : Container(
+              constraints: const BoxConstraints(minHeight: 48),
+              height: 48,
+              padding: const EdgeInsets.all(8),
+              color: const Color(0xEFFFFFFF),
+              alignment: Alignment.centerRight,
+              width: 210,
+              child: const Text(
+                '© OpenStreetMap contributors',
+                style: TextStyle(fontSize: 12, color: AppColors.text),
+              ),
+            ),
     ),
   ),
 );

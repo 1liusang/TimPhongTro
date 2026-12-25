@@ -87,6 +87,44 @@ void main() {
   });
 
   test(
+    'area preview matches confirmation without changing the active search',
+    () {
+      final store = RoomStore()..setQuery('Da Lat');
+      addTearDown(store.dispose);
+      store.applyFilters(
+        type: 'Phòng trọ',
+        maxPrice: 3,
+        maxDistance: 5,
+        amenities: {'Gác'},
+      );
+      const previous = MapSearchArea(
+        south: 10,
+        west: 106,
+        north: 11,
+        east: 107,
+      );
+      store.mapArea = previous;
+      final room = mockRooms.first;
+      final place = SearchPlace(
+        room.title,
+        room.address,
+        LatLng(room.latitude, room.longitude),
+      );
+      final original = store.searchPlace;
+      final count = store.countAt(place, .05);
+      expect(count, greaterThan(0));
+      expect(store.rooms, isEmpty);
+      expect(store.mapArea, same(previous));
+      expect(store.searchPlace, same(original));
+      expect(store.recentPlaces, isEmpty);
+      expect(store.maxDistanceKm, 5);
+      store.setSearchPlace(place, .05);
+      expect(store.rooms.length, count);
+      expect(store.mapArea, isNull);
+    },
+  );
+
+  test(
     'changing origin updates radius and sorting and retains other filters',
     () {
       final store = RoomStore();
