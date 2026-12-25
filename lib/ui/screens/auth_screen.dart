@@ -174,6 +174,25 @@ class _AuthScreenState extends State<AuthScreen> {
                       ? 'Mật khẩu cần ít nhất 8 ký tự.'
                       : null,
                 ),
+                if (mode == 'login')
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: AppTextButton(
+                      style: AppTextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        foregroundColor: AppColors.accent,
+                      ),
+                      onPressed: store.busy
+                          ? null
+                          : () => setState(() {
+                              mode = 'reset';
+                              password.clear();
+                              hidden = true;
+                              code.clear();
+                            }),
+                      child: const Text('Quên mật khẩu?'),
+                    ),
+                  ),
                 if (mode != 'login') ...[
                   const SizedBox(height: 16),
                   AppOutlineButton(
@@ -213,7 +232,7 @@ class _AuthScreenState extends State<AuthScreen> {
                         : 'Nhập mã gồm 6 chữ số.',
                   ),
                 ],
-                const SizedBox(height: 16),
+                if (mode != 'login') const SizedBox(height: 16),
                 if (store.error != null)
                   Text(
                     store.error!,
@@ -233,7 +252,11 @@ class _AuthScreenState extends State<AuthScreen> {
                         )
                       : Text(title),
                 ),
+                const SizedBox(height: 8),
                 AppTextButton(
+                  style: AppTextButton.styleFrom(
+                    foregroundColor: AppColors.accentStrong,
+                  ),
                   onPressed: store.busy
                       ? null
                       : () => setState(() {
@@ -248,22 +271,13 @@ class _AuthScreenState extends State<AuthScreen> {
                         : 'Chưa có tài khoản? Đăng ký',
                   ),
                 ),
-                if (mode == 'login')
-                  AppTextButton(
-                    onPressed: store.busy
-                        ? null
-                        : () => setState(() {
-                            mode = 'reset';
-                            password.clear();
-                            hidden = true;
-                            code.clear();
-                          }),
-                    child: const Text('Quên mật khẩu?'),
-                  ),
                 AppTextButton(
                   onPressed: store.busy
                       ? null
                       : () => Navigator.pop(context, false),
+                  style: AppTextButton.styleFrom(
+                    foregroundColor: AppColors.muted,
+                  ),
                   child: const Text('Tiếp tục khám phá'),
                 ),
               ],

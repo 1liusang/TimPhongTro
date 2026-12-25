@@ -2,16 +2,25 @@ import 'package:flutter/cupertino.dart';
 
 /// Static mobile palette. Pair semantic foregrounds with their named surfaces.
 abstract final class AppColors {
-  static const header = Color(0xFFE1F9F3);
+  static const header = Color(0xFFE3F8F3);
   static const accent = Color(0xFF006B70);
-  static const accentStrong = Color(0xFF00584F);
-  static const selectedSurface = Color(0xFFDCF4F0);
+  static const accentStrong = Color(0xFF005D58);
+  static const selectedSurface = Color(0xFFDCF5EC);
   static const secondarySurface = Color(0xFFE5F1F7);
-  static const text = Color(0xFF0B2330);
-  static const muted = Color(0xFF405965);
+  static const text = Color(0xFF12252D);
+  static const muted = Color(0xFF506470);
   static const background = Color(0xFFF3F7F9);
   static const surface = Color(0xFFFFFFFF);
   static const clearSurface = Color(0xF5FFFFFF);
+  static const warmDetail = Color(0xFFFFBA79);
+  static const coolDetail = Color(0xFF84CBEF);
+  static const mintDetail = Color(0xFF65DBBF);
+  static const lilacDetail = Color(0xFFC0B4F4);
+  static const headerWash = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [header, background],
+  );
   static const subtle = Color(0xFFEEF3F6);
   static const border = Color(0xFFD6E2E8);
   static const controlBorder = Color(0xFF778F9B);
@@ -28,8 +37,7 @@ abstract final class AppColors {
 
 abstract final class AppShadows {
   static const listing = [
-    BoxShadow(color: Color(0x0F0D3B4C), blurRadius: 16, offset: Offset(0, 5)),
-    BoxShadow(color: Color(0x080D3B4C), blurRadius: 3, offset: Offset(0, 1)),
+    BoxShadow(color: Color(0x0D0D3941), blurRadius: 12, offset: Offset(0, 3)),
   ];
   static const card = [
     BoxShadow(color: Color(0x0B0B394F), blurRadius: 14, offset: Offset(0, 4)),
@@ -38,16 +46,16 @@ abstract final class AppShadows {
     BoxShadow(color: Color(0x100B394F), blurRadius: 12, offset: Offset(0, 4)),
   ];
   static const floating = [
-    BoxShadow(color: Color(0x240B394F), blurRadius: 22, offset: Offset(0, 6)),
+    BoxShadow(color: Color(0x1D0D3340), blurRadius: 20, offset: Offset(0, 4)),
   ];
 }
 
 abstract final class AppRadii {
-  static const listing = 19.0;
-  static const field = 13.0;
+  static const listing = 16.0;
+  static const field = 15.0;
   static const card = 16.0;
-  static const button = 14.0;
-  static const navigation = 34.0;
+  static const button = 16.0;
+  static const navigation = 26.0;
 }
 
 abstract final class AppLayout {
@@ -69,16 +77,16 @@ abstract final class AppLayout {
 
 abstract final class AppType {
   static const listingTitle = TextStyle(
-    fontSize: 18,
-    height: 1.32,
-    letterSpacing: -.35,
-    fontWeight: FontWeight.w700,
+    fontSize: 17,
+    height: 1.34,
+    letterSpacing: -.4,
+    fontWeight: FontWeight.w600,
     color: AppColors.text,
   );
   static const price = TextStyle(
-    fontSize: 21,
-    height: 1.24,
-    letterSpacing: -.5,
+    fontSize: 22,
+    height: 1.22,
+    letterSpacing: -.7,
     fontWeight: FontWeight.w700,
     color: AppColors.accent,
   );

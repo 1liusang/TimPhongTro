@@ -92,92 +92,117 @@ class _BottomBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
     final compact = media.size.width < 355 || media.textScaler.scale(11) > 13;
+    final duration = media.disableAnimations
+        ? Duration.zero
+        : const Duration(milliseconds: 240);
     return Center(
       heightFactor: 1,
       child: Container(
         key: const ValueKey('floating-navigation'),
-        margin: const EdgeInsets.fromLTRB(12, 6, 12, 10),
+        margin: const EdgeInsets.fromLTRB(12, 4, 12, 8),
         constraints: const BoxConstraints(maxWidth: 540),
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 4),
         decoration: BoxDecoration(
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(AppRadii.navigation),
           boxShadow: AppShadows.floating,
         ),
-        child: Row(
-          children: List.generate(_items.length, (i) {
-            final selected = index == i;
-            final item = _items[i];
-            final color = selected ? AppColors.accent : AppColors.muted;
-            void action() => onChanged(i);
-            return Expanded(
-              child: Semantics(
-                selected: selected,
-                label: item.$3,
-                value: i == 3 && unread > 0 ? '$unread tin chưa đọc' : null,
-                onTap: action,
-                excludeSemantics: true,
-                button: true,
-                child: AppTap(
-                  onTap: action,
-                  child: SizedBox(
-                    height: 58,
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        AppBadge(
-                          isLabelVisible: i == 3 && unread > 0,
-                          label: Text(unread > 99 ? '99+' : '$unread'),
-                          child: i == 2
-                              ? AnimatedContainer(
-                                  duration: media.disableAnimations
-                                      ? Duration.zero
-                                      : const Duration(milliseconds: 180),
-                                  width: compact ? 42 : 33,
-                                  height: compact ? 42 : 33,
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(
-                                      compact ? 16 : 12,
-                                    ),
-                                    color: selected
-                                        ? AppColors.text
-                                        : AppColors.accent,
-                                  ),
-                                  child: const Icon(
-                                    CupertinoIcons.plus,
-                                    size: 23,
-                                    color: AppColors.surface,
-                                  ),
-                                )
-                              : Icon(
-                                  selected ? item.$2 : item.$1,
-                                  size: 23,
-                                  color: color,
-                                ),
-                        ),
-                        if (!compact) ...[
-                          SizedBox(height: i == 2 ? 1 : 5),
-                          Text(
-                            item.$3,
-                            maxLines: 1,
-                            style: TextStyle(
-                              height: 1.2,
-                              fontSize: 11,
-                              letterSpacing: -.18,
-                              fontWeight: selected
-                                  ? FontWeight.w700
-                                  : FontWeight.w600,
-                              color: color,
-                            ),
-                          ),
-                        ],
-                      ],
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: AnimatedAlign(
+                duration: duration,
+                curve: Curves.easeOutCubic,
+                alignment: Alignment(-1 + 2 * index / (_items.length - 1), 0),
+                child: FractionallySizedBox(
+                  widthFactor: 1 / _items.length,
+                  heightFactor: 1,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: AppColors.selectedSurface,
+                      borderRadius: BorderRadius.circular(21),
                     ),
                   ),
                 ),
               ),
-            );
-          }),
+            ),
+            Row(
+              children: List.generate(_items.length, (i) {
+                final selected = index == i;
+                final item = _items[i];
+                final color = selected
+                    ? AppColors.accentStrong
+                    : AppColors.muted;
+                void action() => onChanged(i);
+                return Expanded(
+                  child: Semantics(
+                    selected: selected,
+                    label: item.$3,
+                    value: i == 3 && unread > 0 ? '$unread tin chưa đọc' : null,
+                    onTap: action,
+                    excludeSemantics: true,
+                    button: true,
+                    child: AppTap(
+                      onTap: action,
+                      child: SizedBox(
+                        height: compact ? 54 : 58,
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            AppBadge(
+                              isLabelVisible: i == 3 && unread > 0,
+                              label: Text(unread > 99 ? '99+' : '$unread'),
+                              child: SizedBox.square(
+                                dimension: compact ? 30 : 26,
+                                child: Center(
+                                  child: i == 2
+                                      ? Container(
+                                          decoration: BoxDecoration(
+                                            borderRadius: BorderRadius.circular(
+                                              9,
+                                            ),
+                                            color: AppColors.accent,
+                                          ),
+                                          alignment: Alignment.center,
+                                          child: const Icon(
+                                            CupertinoIcons.plus,
+                                            size: 20,
+                                            color: AppColors.surface,
+                                          ),
+                                        )
+                                      : Icon(
+                                          selected ? item.$2 : item.$1,
+                                          size: 23,
+                                          color: color,
+                                        ),
+                                ),
+                              ),
+                            ),
+                            if (!compact) ...[
+                              const SizedBox(height: 4),
+                              Text(
+                                item.$3,
+                                maxLines: 1,
+                                style: TextStyle(
+                                  height: 1.2,
+                                  fontSize: 11,
+                                  letterSpacing: -.2,
+                                  fontWeight: selected
+                                      ? FontWeight.w700
+                                      : FontWeight.w600,
+                                  color: color,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              }),
+            ),
+          ],
         ),
       ),
     );

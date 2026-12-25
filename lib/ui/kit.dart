@@ -435,6 +435,7 @@ class _AppTapState extends State<AppTap> {
               : const Duration(milliseconds: 140),
           curve: Curves.easeOutCubic,
           child: DecoratedBox(
+            position: DecorationPosition.foreground,
             decoration: BoxDecoration(
               borderRadius: widget.borderRadius ?? BorderRadius.circular(20),
               border: focused
@@ -714,9 +715,7 @@ class AppPanel extends StatelessWidget {
           borderRadius ??
           shape?.borderRadius ??
           BorderRadius.circular(AppRadii.card),
-      border: color == null
-          ? Border.all(color: AppColors.border, width: .8)
-          : null,
+      boxShadow: color == null ? AppShadows.card : null,
     ),
     child: child,
   );
@@ -910,8 +909,11 @@ class AppChip extends StatelessWidget {
           color: selected
               ? selectedColor ?? AppColors.text
               : backgroundColor ?? AppColors.subtle,
-          borderRadius: BorderRadius.circular(12),
-          border: selected && selectedColor != null
+          borderRadius: shape?.borderRadius ?? BorderRadius.circular(14),
+          border:
+              selected &&
+                  selectedColor != null &&
+                  selectedColor != AppColors.accent
               ? Border.all(color: AppColors.accent, width: 1.6)
               : side != null && side != BorderSide.none
               ? Border.fromBorderSide(side!)
@@ -980,6 +982,7 @@ class AppSegments<T> extends StatelessWidget {
                   vertical: 10,
                 ),
                 selected: selected.contains(s.value),
+                selectedColor: AppColors.accent,
                 onSelected: !s.enabled || onSelectionChanged == null
                     ? null
                     : (_) => onSelectionChanged!({s.value}),

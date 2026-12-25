@@ -44,50 +44,11 @@ class _RoomSearchScreenState extends State<RoomSearchScreen> {
         return Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 10, 20, 8),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: AppField(
-                      controller: _controller,
-                      autofocus: true,
-                      onChanged: _changeQuery,
-                      textInputAction: TextInputAction.search,
-                      onSubmitted: (_) => FocusScope.of(context).unfocus(),
-                      decoration: AppInput(
-                        hintText: 'Tên đường, khu vực, tiện nghi',
-                        prefixIcon: const Icon(CupertinoIcons.search),
-                        suffixIcon: _controller.text.isEmpty
-                            ? null
-                            : AppIconButton(
-                                tooltip: 'Xóa từ khóa',
-                                onPressed: () {
-                                  _controller.clear();
-                                  _changeQuery('');
-                                },
-                                icon: const Icon(
-                                  CupertinoIcons.xmark_circle_fill,
-                                  size: 18,
-                                  color: AppColors.muted,
-                                ),
-                              ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  AppIconButton(
-                    tooltip: 'Bộ lọc',
-                    onPressed: () {
-                      FocusScope.of(context).unfocus();
-                      showRoomFilters(context, widget.store);
-                    },
-                    style: const AppButtonStyle(
-                      backgroundColor: AppColors.accent,
-                      foregroundColor: AppColors.surface,
-                    ),
-                    icon: const Icon(CupertinoIcons.slider_horizontal_3),
-                  ),
-                ],
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+              child: RoomSearchBar(
+                store: widget.store,
+                controller: _controller,
+                onChanged: _changeQuery,
               ),
             ),
             Expanded(
@@ -193,4 +154,150 @@ class _RoomSearchScreenState extends State<RoomSearchScreen> {
       },
     ),
   );
+}
+
+/// The same search affordance on the feed and the editable results page.
+class RoomSearchBar extends StatelessWidget {
+  const RoomSearchBar({
+    super.key,
+    required this.store,
+    this.controller,
+    this.onChanged,
+  });
+  final RoomStore store;
+  final TextEditingController? controller;
+  final ValueChanged<String>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    const hint = 'Tên đường, khu vực, tiện nghi';
+    final filtered =
+        store.maxPriceMillions != null ||
+        store.selectedAmenities.isNotEmpty ||
+        store.minArea != null ||
+        store.moveInBy != null ||
+        store.minAvailableSlots != null;
+    final editing = controller != null;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 3, 4, 3),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(28),
+        boxShadow: AppShadows.control,
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: editing
+                ? CupertinoTextField(
+                    controller: controller,
+                    autofocus: true,
+                    decoration: null,
+                    placeholder: hint,
+                    cursorColor: AppColors.accent,
+                    onChanged: onChanged,
+                    style: AppType.body.copyWith(fontFamily: 'BeVietnam'),
+                    placeholderStyle: AppType.supporting.copyWith(
+                      fontFamily: 'BeVietnam',
+                      fontSize: 14,
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 13,
+                    ),
+                    textInputAction: TextInputAction.search,
+                    onSubmitted: (_) => FocusScope.of(context).unfocus(),
+                    prefix: const Icon(
+                      CupertinoIcons.search,
+                      size: 22,
+                      color: AppColors.accentStrong,
+                    ),
+                    suffix: controller!.text.isEmpty
+                        ? null
+                        : AppIconButton(
+                            tooltip: 'Xóa từ khóa',
+                            onPressed: () {
+                              controller!.clear();
+                              onChanged?.call('');
+                            },
+                            icon: const Icon(
+                              CupertinoIcons.xmark_circle_fill,
+                              size: 18,
+                              color: AppColors.muted,
+                            ),
+                          ),
+                  )
+                : AppTap(
+                    label: 'Tìm phòng',
+                    onTap: () => Navigator.push(
+                      context,
+                      CupertinoPageRoute(
+                        builder: (_) => RoomSearchScreen(store: store),
+                      ),
+                    ),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 48),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            CupertinoIcons.search,
+                            size: 22,
+                            color: AppColors.accentStrong,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              store.query.isEmpty ? hint : store.query,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppType.body.copyWith(
+                                fontSize: 14,
+                                color: store.query.isEmpty
+                                    ? AppColors.muted
+                                    : AppColors.text,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+          ),
+          const SizedBox(width: 4),
+          AppHint(
+            message: 'Bộ lọc',
+            child: AppTap(
+              label: 'Bộ lọc',
+              onTap: () {
+                FocusScope.of(context).unfocus();
+                showRoomFilters(context, store);
+              },
+              child: SizedBox.square(
+                dimension: 48,
+                child: Center(
+                  child: Container(
+                    width: 42,
+                    height: 42,
+                    alignment: Alignment.center,
+                    decoration: const BoxDecoration(
+                      color: AppColors.accent,
+                      shape: BoxShape.circle,
+                    ),
+                    child: AppBadge(
+                      isLabelVisible: filtered,
+                      child: const Icon(
+                        CupertinoIcons.slider_horizontal_3,
+                        size: 21,
+                        color: AppColors.surface,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

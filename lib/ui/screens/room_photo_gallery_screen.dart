@@ -6,16 +6,31 @@ import '../widgets/glass_panel.dart';
 import '../design_system.dart';
 
 class RoomPhotoGalleryScreen extends StatefulWidget {
-  const RoomPhotoGalleryScreen({super.key, required this.room});
+  const RoomPhotoGalleryScreen({
+    super.key,
+    required this.room,
+    this.initialPhoto = 0,
+  });
 
   final Room room;
+  final int initialPhoto;
 
   @override
   State<RoomPhotoGalleryScreen> createState() => _RoomPhotoGalleryScreenState();
 }
 
 class _RoomPhotoGalleryScreenState extends State<RoomPhotoGalleryScreen> {
-  int _currentIndex = 0;
+  late int _currentIndex = widget.initialPhoto.clamp(0, count - 1);
+  late final PageController _controller = PageController(
+    initialPage: _currentIndex,
+  );
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
   int get count => widget.room.photos.isEmpty
       ? RoomPhoto.photoCount
       : widget.room.photos.length;
@@ -27,6 +42,7 @@ class _RoomPhotoGalleryScreenState extends State<RoomPhotoGalleryScreen> {
       child: Stack(
         children: [
           PageView.builder(
+            controller: _controller,
             itemCount: count,
             onPageChanged: (index) => setState(() => _currentIndex = index),
             itemBuilder: (context, index) => Center(

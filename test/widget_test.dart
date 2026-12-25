@@ -3,6 +3,7 @@ import 'support/phone_viewport.dart';
 import 'package:doan/ui/kit.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:doan/ui/app.dart';
+import 'package:doan/ui/screens/room_search_screen.dart';
 import 'package:doan/state/room_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -10,6 +11,31 @@ import 'support/authenticated_app.dart';
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
+  testWidgets('room type, search and clear work with the combined search bar', (
+    tester,
+  ) async {
+    usePhoneViewport(tester);
+    final store = RoomStore();
+    await tester.pumpWidget(TroTotApp(roomStore: store));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Căn hộ mini').first);
+    await tester.pumpAndSettle();
+    expect(store.selectedFilter, 'Căn hộ mini');
+    await tester.tap(find.text('Tên đường, khu vực, tiện nghi'));
+    await tester.pumpAndSettle();
+    expect(find.byType(RoomSearchScreen), findsOneWidget);
+    await tester.enterText(find.byType(CupertinoTextField), 'trường');
+    await tester.pumpAndSettle();
+    expect(store.query, 'trường');
+    await tester.tap(find.byTooltip('Xóa từ khóa'));
+    await tester.pumpAndSettle();
+    expect(store.query, isEmpty);
+    expect(store.selectedFilter, 'Căn hộ mini');
+    await tester.tap(find.byTooltip('Bộ lọc'));
+    await tester.pumpAndSettle();
+    expect(find.text('Bộ lọc phòng'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
   testWidgets(
     'previewing price filters leaves the list untouched until confirmed',
     (tester) async {

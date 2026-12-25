@@ -21,3 +21,35 @@ class RoomSurface extends StatelessWidget {
     child: child,
   );
 }
+
+/// Preserve the published price and de-emphasise only its billing period.
+class RoomPrice extends StatelessWidget {
+  const RoomPrice(this.value, {super.key, this.compact = false});
+  final String value;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final split = value.indexOf('/');
+    final price = compact
+        ? AppType.price.copyWith(fontSize: 17)
+        : AppType.price;
+    if (split <= 0) return Text(value, style: price);
+    return Text.rich(
+      TextSpan(
+        text: value.substring(0, split),
+        children: [
+          TextSpan(
+            text: value.substring(split),
+            style: AppType.supporting.copyWith(
+              fontSize: compact ? 12 : 14,
+              fontWeight: FontWeight.w400,
+              letterSpacing: -.1,
+            ),
+          ),
+        ],
+      ),
+      style: price,
+    );
+  }
+}

@@ -7,8 +7,8 @@ import '../notification_scope.dart';
 import '../catalog_scope.dart';
 import '../widgets/brand_mark.dart';
 import '../widgets/room_card.dart';
+import '../widgets/room_type_icon.dart';
 import 'map_screen.dart';
-import 'room_filter_sheet.dart';
 import 'room_search_screen.dart';
 import 'notifications_screen.dart';
 import 'search_area_screen.dart';
@@ -49,19 +49,34 @@ class HomeScreen extends StatelessWidget {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _HomeTools(store: store, count: rooms.length),
+                  _HomeTools(store: store),
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 7, 20, 4),
+                    padding: const EdgeInsets.fromLTRB(18, 6, 18, 6),
                     child: Wrap(
                       alignment: WrapAlignment.spaceBetween,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        Semantics(
-                          header: true,
-                          child: Text(
-                            'Phòng phù hợp',
-                            style: AppType.sectionTitle,
-                          ),
+                        Wrap(
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 8,
+                          children: [
+                            Semantics(
+                              header: true,
+                              child: const Text(
+                                'Phòng phù hợp',
+                                style: AppType.sectionTitle,
+                              ),
+                            ),
+                            if (!store.loading && store.error == null)
+                              Text(
+                                '(${rooms.length})',
+                                semanticsLabel: '${rooms.length} phòng',
+                                style: AppType.label.copyWith(
+                                  fontSize: 15,
+                                  color: AppColors.muted,
+                                ),
+                              ),
+                          ],
                         ),
                         RoomSortControl(store: store),
                       ],
@@ -103,7 +118,7 @@ class HomeScreen extends StatelessWidget {
               );
             }
             return Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 18),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -129,8 +144,7 @@ class HomeScreen extends StatelessWidget {
 }
 
 class _HomeTools extends StatelessWidget {
-  const _HomeTools({required this.store, required this.count});
-  final int count;
+  const _HomeTools({required this.store});
   final RoomStore store;
 
   @override
@@ -138,43 +152,36 @@ class _HomeTools extends StatelessWidget {
     final notifications = NotificationScope.of(context)?.notifier;
     final unread = notifications?.unread ?? 0;
     final radius = store.maxDistanceKm;
-    final hasDetails =
-        store.maxPriceMillions != null ||
-        store.selectedAmenities.isNotEmpty ||
-        store.minArea != null ||
-        store.moveInBy != null ||
-        store.minAvailableSlots != null;
     final area = store.hasMapArea
-        ? 'Vùng đã chọn trên bản đồ'
+        ? 'Vùng chọn trên bản đồ'
         : radius == null
         ? 'Mọi khoảng cách'
-        : 'Trong bán kính ${radius.toStringAsFixed(radius == radius.roundToDouble() ? 0 : 1).replaceAll('.', ',')} km';
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        ColoredBox(
-          color: AppColors.header,
-          child: Padding(
-            padding: const EdgeInsets.only(top: 8, bottom: 14),
-            child: Column(
+        : 'Bán kính ${radius.toStringAsFixed(radius == radius.roundToDouble() ? 0 : 1).replaceAll('.', ',')} km';
+    return DecoratedBox(
+      decoration: const BoxDecoration(gradient: AppColors.headerWash),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 6, 16, 10),
+            child: Row(
               children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: Row(
-                    children: [
-                      const BrandMark(size: 38),
-                      const SizedBox(width: 11),
-                      Expanded(
-                        child: AppTap(
-                          label: 'Đổi khu vực tìm phòng',
-                          onTap: () => Navigator.push(
-                            context,
-                            CupertinoPageRoute(
-                              builder: (_) => SearchAreaScreen(store: store),
-                            ),
-                          ),
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(minHeight: 50),
+                Expanded(
+                  child: AppTap(
+                    label: 'Đổi khu vực tìm phòng',
+                    onTap: () => Navigator.push(
+                      context,
+                      CupertinoPageRoute(
+                        builder: (_) => SearchAreaScreen(store: store),
+                      ),
+                    ),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 50),
+                      child: Row(
+                        children: [
+                          const BrandMark(size: 31),
+                          const SizedBox(width: 10),
+                          Expanded(
                             child: Column(
                               mainAxisAlignment: MainAxisAlignment.center,
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -189,10 +196,10 @@ class _HomeTools extends StatelessWidget {
                                         style: AppType.sectionTitle,
                                       ),
                                     ),
-                                    const SizedBox(width: 6),
+                                    const SizedBox(width: 5),
                                     const Icon(
                                       CupertinoIcons.chevron_down,
-                                      size: 15,
+                                      size: 14,
                                       color: AppColors.accentStrong,
                                     ),
                                   ],
@@ -200,184 +207,124 @@ class _HomeTools extends StatelessWidget {
                                 const SizedBox(height: 2),
                                 Text(
                                   area,
-                                  style: AppType.supporting.copyWith(
-                                    fontWeight: FontWeight.w600,
-                                  ),
+                                  style: AppType.supporting,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                 ),
                               ],
                             ),
                           ),
-                        ),
+                        ],
                       ),
-                      AppIconButton(
-                        tooltip: 'Thông báo',
-                        style: const AppButtonStyle(
-                          backgroundColor: AppPalette.transparent,
-                          foregroundColor: AppColors.text,
-                        ),
-                        onPressed: () => AuthScope.run(context, () {
-                          notifications?.refresh();
-                          Navigator.push(
-                            context,
-                            CupertinoPageRoute(
-                              builder: (_) => NotificationsScreen(rooms: store),
-                            ),
-                          );
-                        }),
-                        icon: AppBadge(
-                          isLabelVisible: unread > 0,
-                          label: Text(unread > 99 ? '99+' : '$unread'),
-                          child: const Icon(CupertinoIcons.bell, size: 25),
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
                 ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: AppTap(
-                          label: 'Tìm phòng',
-                          onTap: () => Navigator.push(
-                            context,
-                            CupertinoPageRoute(
-                              builder: (_) => RoomSearchScreen(store: store),
-                            ),
-                          ),
-                          child: Container(
-                            height: 48,
-                            padding: const EdgeInsets.symmetric(horizontal: 15),
-                            decoration: BoxDecoration(
-                              color: AppColors.surface,
-                              boxShadow: AppShadows.control,
-                              borderRadius: BorderRadius.circular(15),
-                            ),
-                            child: Row(
-                              children: [
-                                const Icon(
-                                  CupertinoIcons.search,
-                                  size: 21,
-                                  color: AppColors.accentStrong,
-                                ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: Text(
-                                    store.query.isEmpty
-                                        ? 'Tên đường, khu vực, tiện nghi'
-                                        : store.query,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 14,
-                                      color: store.query.isEmpty
-                                          ? AppColors.muted
-                                          : AppColors.text,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
+                const SizedBox(width: 6),
+                _MapLink(store: store),
+                const SizedBox(width: 6),
+                AppIconButton(
+                  tooltip: 'Thông báo',
+                  style: const AppButtonStyle(
+                    backgroundColor: AppPalette.transparent,
+                    foregroundColor: AppColors.text,
+                  ),
+                  onPressed: () => AuthScope.run(context, () {
+                    notifications?.refresh();
+                    Navigator.push(
+                      context,
+                      CupertinoPageRoute(
+                        builder: (_) => NotificationsScreen(rooms: store),
                       ),
-                      const SizedBox(width: 10),
-                      AppIconButton(
-                        tooltip: 'Bộ lọc',
-                        onPressed: () => showRoomFilters(context, store),
-                        style: const AppButtonStyle(
-                          backgroundColor: AppColors.accent,
-                          foregroundColor: AppColors.surface,
-                        ),
-                        icon: AppBadge(
-                          isLabelVisible: hasDetails,
-                          child: const Icon(CupertinoIcons.slider_horizontal_3),
-                        ),
-                      ),
-                    ],
+                    );
+                  }),
+                  icon: AppBadge(
+                    isLabelVisible: unread > 0,
+                    label: Text(unread > 99 ? '99+' : '$unread'),
+                    child: const Icon(CupertinoIcons.bell, size: 24),
                   ),
                 ),
               ],
             ),
           ),
-        ),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.fromLTRB(20, 5, 20, 0),
-          child: Row(
-            children: [
-              for (final type in catalogSearchTypes(
-                context,
-                selected: store.selectedFilter,
-              ))
-                _Category(
-                  value: type,
-                  selected: store.selectedFilter == type,
-                  onTap: () => store.selectFilter(type),
-                ),
-            ],
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: RoomSearchBar(store: store),
           ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 5, 20, 0),
-          child: AppTap(
-            label: 'Xem phòng trên bản đồ',
-            onTap: () => Navigator.push(
-              context,
-              CupertinoPageRoute(builder: (_) => RoomMapScreen(store: store)),
-            ),
-            child: Container(
-              constraints: const BoxConstraints(minHeight: 50),
-              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                border: Border.all(color: AppColors.border),
-                borderRadius: BorderRadius.circular(AppRadii.field),
-              ),
-              child: Row(
-                children: [
-                  const Icon(
-                    CupertinoIcons.map,
-                    color: AppColors.accentStrong,
-                    size: 21,
-                  ),
-                  const SizedBox(width: 9),
-                  Expanded(
-                    child: Text(
-                      'Bản đồ khu vực',
-                      style: AppType.label.copyWith(
-                        fontSize: 14,
-                        color: AppColors.accentStrong,
+          LayoutBuilder(
+            builder: (context, bounds) => SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.fromLTRB(8, 12, 8, 0),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minWidth: bounds.maxWidth - 16),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: [
+                    for (final type in catalogSearchTypes(
+                      context,
+                      selected: store.selectedFilter,
+                    ))
+                      _Category(
+                        value: type,
+                        selected: store.selectedFilter == type,
+                        onTap: () => store.selectFilter(type),
                       ),
-                    ),
-                  ),
-                  if (!store.loading && store.error == null) ...[
-                    Flexible(
-                      fit: FlexFit.tight,
-                      child: Text(
-                        '$count phòng',
-                        style: AppType.label.copyWith(
-                          color: AppColors.accentStrong,
-                        ),
-                        textAlign: TextAlign.end,
-                      ),
-                    ),
-                    const SizedBox(width: 9),
                   ],
-                  const Icon(
-                    CupertinoIcons.arrow_up_right,
-                    color: AppColors.accentStrong,
-                    size: 17,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MapLink extends StatelessWidget {
+  const _MapLink({required this.store});
+  final RoomStore store;
+
+  @override
+  Widget build(BuildContext context) {
+    final width = MediaQuery.sizeOf(context).width;
+    final available = width / (MediaQuery.textScalerOf(context).scale(13) / 13);
+    return AppTap(
+      label: 'Xem phòng trên bản đồ',
+      onTap: () => Navigator.push(
+        context,
+        CupertinoPageRoute(builder: (_) => RoomMapScreen(store: store)),
+      ),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
+        child: Center(
+          widthFactor: 1,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(24),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  CupertinoIcons.map,
+                  size: 19,
+                  color: AppColors.accentStrong,
+                ),
+                if (available > 325) ...[
+                  const SizedBox(width: 6),
+                  Text(
+                    available >= 410 ? 'Bản đồ khu vực' : 'Bản đồ',
+                    style: AppType.label.copyWith(
+                      color: AppColors.accentStrong,
+                    ),
                   ),
                 ],
-              ),
+              ],
             ),
           ),
         ),
-      ],
+      ),
     );
   }
 }
@@ -392,34 +339,49 @@ class _Category extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
   @override
-  Widget build(BuildContext context) => Semantics(
-    selected: selected,
-    child: AppTap(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.only(right: 21),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 48, minWidth: 42),
+  Widget build(BuildContext context) {
+    final name = catalogLabel(context, 'roomTypes', value);
+    return Semantics(
+      selected: selected,
+      child: AppTap(
+        onTap: () {
+          onTap();
+          Scrollable.of(context).position.ensureVisible(
+            context.findRenderObject()!,
+            alignment: .5,
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : const Duration(milliseconds: 240),
+            curve: Curves.easeOutCubic,
+          );
+        },
+        child: Container(
+          constraints: const BoxConstraints(minWidth: 48, minHeight: 68),
+          padding: const EdgeInsets.fromLTRB(5, 4, 5, 0),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const SizedBox(height: 9),
+              RoomTypeIcon(value, selected: selected),
+              const SizedBox(height: 5),
               Text(
-                catalogLabel(context, 'roomTypes', value),
-                style: TextStyle(
+                name == 'Ký túc xá tư nhân' ? 'Ký túc xá' : name,
+                semanticsLabel: name,
+                style: AppType.label.copyWith(
+                  fontSize: 11.5,
+                  letterSpacing: -.2,
                   fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
                   color: selected ? AppColors.accentStrong : AppColors.muted,
-                  fontSize: 14,
                 ),
               ),
               const SizedBox(height: 6),
               AnimatedContainer(
                 duration: MediaQuery.disableAnimationsOf(context)
                     ? Duration.zero
-                    : const Duration(milliseconds: 190),
+                    : const Duration(milliseconds: 180),
+                curve: Curves.easeOutCubic,
                 height: 3,
-                width: selected ? 32 : 0,
+                width: selected ? 25 : 0,
                 decoration: BoxDecoration(
                   color: AppColors.accent,
                   borderRadius: BorderRadius.circular(2),
@@ -429,8 +391,8 @@ class _Category extends StatelessWidget {
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// Large photo-led result, also used for the user's saved rooms.

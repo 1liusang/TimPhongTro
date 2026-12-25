@@ -49,10 +49,10 @@ class _RoomFilterSheetState extends State<_RoomFilterSheet> {
   @override
   Widget build(BuildContext context) => SafeArea(
     child: Padding(
-      padding: EdgeInsets.fromLTRB(20, 6, 20, 20),
+      padding: const EdgeInsets.fromLTRB(20, 6, 20, 12),
       child: ConstrainedBox(
         constraints: BoxConstraints(
-          maxHeight: MediaQuery.sizeOf(context).height * .8,
+          maxHeight: MediaQuery.sizeOf(context).height * .83,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -60,11 +60,16 @@ class _RoomFilterSheetState extends State<_RoomFilterSheet> {
           children: [
             Flexible(
               child: ListView(
+                padding: const EdgeInsets.only(bottom: 20),
                 shrinkWrap: true,
                 children: [
                   const Text(
                     'Bộ lọc phòng',
-                    style: TextStyle(fontSize: 23, fontWeight: FontWeight.w800),
+                    style: TextStyle(
+                      fontSize: 23,
+                      letterSpacing: -.6,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                   const SizedBox(height: 18),
 
@@ -190,18 +195,24 @@ class _RoomFilterSheetState extends State<_RoomFilterSheet> {
                             horizontal: 13,
                             vertical: 12,
                           ),
-                          selectedColor: AppColors.selectedSurface,
-                          checkmarkColor: AppColors.accent,
-                          side: const BorderSide(color: AppColors.border),
+                          selectedColor: AppColors.accent,
+                          avatar: amenities.contains(amenity)
+                              ? const Icon(
+                                  CupertinoIcons.check_mark,
+                                  size: 16,
+                                  color: AppColors.surface,
+                                )
+                              : null,
                         ),
                     ],
                   ),
                 ],
               ),
             ),
+            const AppDivider(height: 1),
             if (MediaQuery.sizeOf(context).height > 470)
               Padding(
-                padding: const EdgeInsets.symmetric(vertical: 10),
+                padding: const EdgeInsets.symmetric(vertical: 8),
                 child: ListenableBuilder(
                   listenable: widget.store,
                   builder: (context, _) {
@@ -293,10 +304,7 @@ class _Label extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 8),
-    child: Text(
-      text,
-      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
-    ),
+    child: Text(text, style: AppType.itemTitle),
   );
 }
 
@@ -324,8 +332,7 @@ class _Choices<T> extends StatelessWidget {
           selected: selected == value,
           onSelected: (_) => onSelected(value),
           padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
-          selectedColor: AppColors.selectedSurface,
-          side: const BorderSide(color: AppColors.border),
+          selectedColor: AppColors.accent,
         ),
     ],
   );

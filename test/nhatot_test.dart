@@ -55,7 +55,7 @@ void main() {
     expect(find.text('Phòng trọ · Phường 6'), findsNWidgets(2));
     final cards = find.byType(RoomSurface);
     expect(cards, findsNWidgets(2));
-    for (final (card, compact) in [(cards.first, true), (cards.last, false)]) {
+    for (final card in [cards.first, cards.last]) {
       final bounds = tester.getRect(card);
       for (final content in [
         find.byType(RoomPhoto),
@@ -63,7 +63,7 @@ void main() {
         find.text(room.area),
         find.text(room.title),
         find.text('Phòng trọ · Phường 6'),
-        find.text(store.distanceLabel(room, compact: compact)),
+        find.text(store.distanceLabel(room, compact: true)),
       ]) {
         final item = find.descendant(of: card, matching: content);
         expect(item, findsOneWidget);

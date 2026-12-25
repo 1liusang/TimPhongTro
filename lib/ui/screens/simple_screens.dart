@@ -192,6 +192,7 @@ class ProfileScreen extends StatelessWidget {
           const AppScreenTitle('Cá nhân'),
           const SizedBox(height: 24),
           AppPanel(
+            color: AppColors.header,
             child: Padding(
               padding: const EdgeInsets.all(20),
               child: Column(
@@ -460,6 +461,7 @@ class ProfileScreen extends StatelessWidget {
             ),
             const SizedBox(height: 15),
             AppPanel(
+              color: AppColors.header,
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: Row(

@@ -8,7 +8,7 @@ import '../../state/room_store.dart';
 import '../design_system.dart';
 import 'room_directions_screen.dart';
 import 'room_photo_gallery_screen.dart';
-import '../widgets/room_photo.dart';
+import '../widgets/room_photo_strip.dart';
 import '../widgets/room_surface.dart';
 import '../widgets/osm_map.dart';
 import 'map_screen.dart';
@@ -24,7 +24,13 @@ import 'profile_screens.dart';
 import '../catalog_scope.dart';
 
 class RoomDetailScreen extends StatelessWidget {
-  const RoomDetailScreen({super.key, required this.room, required this.store});
+  const RoomDetailScreen({
+    super.key,
+    required this.room,
+    required this.store,
+    this.initialPhoto = 0,
+  });
+  final int initialPhoto;
   final Room room;
   final RoomStore store;
   @override
@@ -42,7 +48,11 @@ class RoomDetailScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _RoomCover(room: room, store: store),
+                  _RoomCover(
+                    room: room,
+                    store: store,
+                    initialPhoto: initialPhoto,
+                  ),
                   Padding(
                     padding: const EdgeInsets.all(16),
                     child: Column(
@@ -51,16 +61,13 @@ class RoomDetailScreen extends StatelessWidget {
                         Text(
                           room.title,
                           style: AppType.pageTitle.copyWith(
-                            fontSize: 24,
+                            fontSize: 22,
                             letterSpacing: -.62,
                           ),
                         ),
                         const SizedBox(height: 10),
-                        Text(
-                          room.price,
-                          style: AppType.price.copyWith(fontSize: 22),
-                        ),
-                        const SizedBox(height: 18),
+                        RoomPrice(room.price),
+                        const SizedBox(height: 16),
                         _Info(
                           AppIcons.placeOutlined,
                           '${room.address}\n${store.distanceLabel(room)}',
@@ -361,76 +368,80 @@ class RoomDetailScreen extends StatelessWidget {
                   ),
                 ),
               )
-            : SafeArea(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 10, 20, 14),
-                  child: room.sourceUrl != null
-                      ? SizedBox(
-                          width: double.infinity,
-                          child: _OriginalListingButton(url: room.sourceUrl!),
-                        )
-                      : Row(
-                          children: [
-                            Expanded(
-                              child: SizedBox(
-                                child: AppButton(
-                                  icon: const Icon(
-                                    AppIcons.chatBubbleOutlineRounded,
-                                  ),
-                                  onPressed: () => AuthScope.run(
-                                    context,
-                                    () => Navigator.push(
+            : ColoredBox(
+                color: AppColors.surface,
+                child: SafeArea(
+                  top: false,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                    child: room.sourceUrl != null
+                        ? SizedBox(
+                            width: double.infinity,
+                            child: _OriginalListingButton(url: room.sourceUrl!),
+                          )
+                        : Row(
+                            children: [
+                              Expanded(
+                                child: SizedBox(
+                                  child: AppButton(
+                                    icon: const Icon(
+                                      AppIcons.chatBubbleOutlineRounded,
+                                    ),
+                                    onPressed: () => AuthScope.run(
                                       context,
-                                      CupertinoPageRoute(
-                                        builder: (_) => ChatScreen(
-                                          room: room,
-                                          store: store,
+                                      () => Navigator.push(
+                                        context,
+                                        CupertinoPageRoute(
+                                          builder: (_) => ChatScreen(
+                                            room: room,
+                                            store: store,
+                                          ),
                                         ),
                                       ),
                                     ),
+                                    kind: AppButtonKind.outline,
+                                    style: const AppButtonStyle(
+                                      foregroundColor: AppColors.accentStrong,
+                                    ),
+                                    child: const Text('Nhắn tin'),
                                   ),
-                                  kind: AppButtonKind.outline,
-                                  style: const AppButtonStyle(
-                                    foregroundColor: AppColors.accentStrong,
-                                  ),
-                                  child: const Text('Nhắn tin'),
                                 ),
                               ),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: SizedBox(
-                                child: AppButton(
-                                  icon: const Icon(
-                                    AppIcons.calendarMonthOutlined,
-                                  ),
-                                  onPressed: () => AuthScope.run(
-                                    context,
-                                    () => Navigator.push(
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: SizedBox(
+                                  child: AppButton(
+                                    icon: const Icon(
+                                      AppIcons.calendarMonthOutlined,
+                                    ),
+                                    onPressed: () => AuthScope.run(
                                       context,
-                                      CupertinoPageRoute(
-                                        builder: (_) =>
-                                            AppointmentBookingScreen(
-                                              room: room,
-                                              store: store,
-                                            ),
+                                      () => Navigator.push(
+                                        context,
+                                        CupertinoPageRoute(
+                                          builder: (_) =>
+                                              AppointmentBookingScreen(
+                                                room: room,
+                                                store: store,
+                                              ),
+                                        ),
                                       ),
                                     ),
-                                  ),
-                                  style: AppButton.styleFrom(
-                                    backgroundColor: AppColors.accent,
-                                    foregroundColor: AppPalette.white,
-                                    elevation: 0,
-                                    shape: AppShape(
-                                      borderRadius: BorderRadius.circular(14),
+                                    style: AppButton.styleFrom(
+                                      backgroundColor: AppColors.accent,
+                                      foregroundColor: AppPalette.white,
+                                      elevation: 0,
+                                      shape: AppShape(
+                                        borderRadius: BorderRadius.circular(14),
+                                      ),
                                     ),
+                                    child: const Text('Hẹn xem'),
                                   ),
-                                  child: const Text('Hẹn xem'),
                                 ),
                               ),
-                            ),
-                          ],
-                        ),
+                            ],
+                          ),
+                  ),
                 ),
               ),
       );
@@ -439,92 +450,57 @@ class RoomDetailScreen extends StatelessWidget {
 }
 
 class _RoomCover extends StatelessWidget {
-  const _RoomCover({required this.room, required this.store});
+  const _RoomCover({
+    required this.room,
+    required this.store,
+    required this.initialPhoto,
+  });
   final Room room;
   final RoomStore store;
+  final int initialPhoto;
 
   @override
   Widget build(BuildContext context) {
-    void open() => Navigator.push(
-      context,
-      CupertinoPageRoute(builder: (_) => RoomPhotoGalleryScreen(room: room)),
-    );
     final saved = store.isSaved(room);
-    final count = room.photos.isEmpty
-        ? RoomPhoto.photoCount
-        : room.photos.length;
     return SizedBox(
-      height: (MediaQuery.sizeOf(context).width * .66).clamp(200.0, 400.0),
+      height: (MediaQuery.sizeOf(context).width * .69).clamp(200.0, 400.0),
       child: Stack(
         fit: StackFit.expand,
         children: [
-          GestureDetector(
-            onTap: open,
-            child: Semantics(
-              button: true,
-              label: 'Xem ảnh phòng toàn màn hình',
-              child: RoomPhoto(roomId: room.id, photos: room.photos),
+          RoomPhotoStrip(
+            key: ValueKey(room.id),
+            room: room,
+            initialIndex: initialPhoto,
+            actionLabel: 'Xem ảnh phòng toàn màn hình',
+            showCounter: true,
+            onOpen: (index) => Navigator.push(
+              context,
+              CupertinoPageRoute(
+                builder: (_) =>
+                    RoomPhotoGalleryScreen(room: room, initialPhoto: index),
+              ),
             ),
           ),
           Positioned(
-            top: 14,
-            left: 16,
-            child: AppIconButton(
-              tooltip: 'Quay lại',
-              onPressed: () => Navigator.maybePop(context),
-              icon: const Icon(AppIcons.arrowBackRounded),
+            top: 8,
+            left: 8,
+            child: PhotoButton(
+              label: 'Quay lại',
+              onTap: () => Navigator.maybePop(context),
+              icon: const Icon(CupertinoIcons.arrow_left),
             ),
           ),
           Positioned(
-            top: 14,
-            right: 16,
-            child: AppIconButton(
-              tooltip: saved ? 'Bỏ lưu phòng' : 'Lưu phòng',
-              onPressed: () => toggleRoomSaved(context, store, room),
+            top: 8,
+            right: 8,
+            child: PhotoButton(
+              label: saved ? 'Bỏ lưu phòng' : 'Lưu phòng',
+              onTap: () => toggleRoomSaved(context, store, room),
               icon: Icon(
                 saved
                     ? AppIcons.favoriteRounded
                     : AppIcons.favoriteBorderRounded,
                 color: saved ? AppColors.saved : AppColors.text,
-              ),
-            ),
-          ),
-          Positioned(
-            bottom: 8,
-            right: 12,
-            child: AppTap(
-              onTap: open,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 48),
-                child: Center(
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.onPhoto,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(
-                          AppIcons.photoLibraryOutlined,
-                          size: 16,
-                          color: AppColors.surface,
-                        ),
-                        const SizedBox(width: 7),
-                        Text(
-                          'Xem $count ảnh',
-                          style: AppType.label.copyWith(
-                            color: AppColors.surface,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
               ),
             ),
           ),
@@ -598,15 +574,7 @@ class _SectionTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Row(
     children: [
-      Container(
-        width: 36,
-        height: 36,
-        decoration: BoxDecoration(
-          color: AppColors.subtle,
-          borderRadius: BorderRadius.circular(11),
-        ),
-        child: Icon(icon, color: AppColors.accentStrong, size: 20),
-      ),
+      Icon(icon, color: AppColors.accent, size: 21),
       const SizedBox(width: 11),
       Expanded(
         child: Text(
