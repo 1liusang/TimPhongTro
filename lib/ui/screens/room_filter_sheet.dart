@@ -3,6 +3,7 @@ import '../kit.dart';
 import '../../state/room_store.dart';
 import '../design_system.dart';
 import '../catalog_scope.dart';
+import '../widgets/amenity_grid.dart';
 
 Future<void> showRoomFilters(BuildContext context, RoomStore store) =>
     showAppSheet<void>(
@@ -166,45 +167,15 @@ class _RoomFilterSheetState extends State<_RoomFilterSheet> {
                     ),
                   ],
                   const SizedBox(height: 18),
-                  const _Label('Tiện nghi'),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final amenity in {
-                        ...catalogEntries(
-                          context,
-                          'amenities',
-                          include: amenities,
-                        ).map((e) => e.value),
-                        ...amenities,
-                      })
-                        AppChip(
-                          label: Text(
-                            catalogLabel(context, 'amenities', amenity),
-                          ),
-                          selected: amenities.contains(amenity),
-                          onSelected: (selected) => setState(() {
-                            if (selected) {
-                              amenities.add(amenity);
-                            } else {
-                              amenities.remove(amenity);
-                            }
-                          }),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 13,
-                            vertical: 12,
-                          ),
-                          selectedColor: AppColors.accent,
-                          avatar: amenities.contains(amenity)
-                              ? const Icon(
-                                  CupertinoIcons.check_mark,
-                                  size: 16,
-                                  color: AppColors.surface,
-                                )
-                              : null,
-                        ),
-                    ],
+                  AmenityGrid(
+                    selected: amenities,
+                    onChanged: (value, checked) => setState(() {
+                      if (checked) {
+                        amenities.add(value);
+                      } else {
+                        amenities.remove(value);
+                      }
+                    }),
                   ),
                 ],
               ),

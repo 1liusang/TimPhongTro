@@ -20,7 +20,7 @@ import '../preferences_scope.dart';
 import 'preferences_screens.dart';
 import 'chat_report_screens.dart';
 import 'profile_screens.dart';
-import '../widgets/profile_avatar.dart';
+import '../widgets/member_header.dart';
 import '../widgets/brand_mark.dart';
 import 'search_area_screen.dart';
 import 'map_screen.dart';
@@ -332,19 +332,6 @@ class ProfileScreen extends StatelessWidget {
         ];
         final settings = <(IconData, String, String?, VoidCallback?)>[
           (
-            AppIcons.manageAccountsOutlined,
-            'Sửa hồ sơ công khai',
-            null,
-            remote == null
-                ? null
-                : () => Navigator.push(
-                    context,
-                    CupertinoPageRoute(
-                      builder: (_) => EditPublicProfileScreen(store: remote),
-                    ),
-                  ),
-          ),
-          (
             AppIcons.searchOutlined,
             'Nhu cầu tìm phòng',
             null,
@@ -429,7 +416,7 @@ class ProfileScreen extends StatelessWidget {
         ];
         return ListView(
           key: const PageStorageKey('profile'),
-          padding: AppLayout.pageInsets(context),
+          padding: AppLayout.pageInsets(context, top: 16, horizontal: 16),
           children: [
             Wrap(
               alignment: WrapAlignment.spaceBetween,
@@ -437,7 +424,12 @@ class ProfileScreen extends StatelessWidget {
               children: [
                 const Text('Cá nhân', style: AppType.pageTitle),
                 if (auth != null)
-                  AppTextButton(
+                  AppTextButton.icon(
+                    icon: const Icon(AppIcons.logout, size: 17),
+                    style: AppTextButton.styleFrom(
+                      foregroundColor: AppColors.danger,
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                    ),
                     onPressed: auth.busy
                         ? null
                         : () async {
@@ -452,43 +444,26 @@ class ProfileScreen extends StatelessWidget {
                               );
                             }
                           },
-                    child: const Text(
+                    label: Text(
                       'Đăng xuất',
-                      style: TextStyle(color: AppColors.danger),
+                      style: AppType.label.copyWith(color: AppColors.danger),
                     ),
                   ),
               ],
             ),
-            const SizedBox(height: 15),
-            AppPanel(
-              color: AppColors.header,
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Row(
-                  children: [
-                    ProfileAvatar(data: user?.avatar ?? '', radius: 32),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            user?.name ?? 'Tài khoản',
-                            style: AppType.sectionTitle,
-                          ),
-                          const SizedBox(height: 5),
-                          Text(
-                            user?.phone ?? '',
-                            style: AppType.body.copyWith(
-                              color: AppColors.muted,
-                            ),
-                          ),
-                        ],
+            const SizedBox(height: 12),
+            MemberHeader(
+              name: user?.name ?? 'Tài khoản',
+              phone: user?.phone ?? '',
+              avatar: user?.avatar ?? '',
+              onEdit: remote == null
+                  ? null
+                  : () => Navigator.push(
+                      context,
+                      CupertinoPageRoute(
+                        builder: (_) => EditPublicProfileScreen(store: remote),
                       ),
                     ),
-                  ],
-                ),
-              ),
             ),
             _ProfileGroup(title: 'Hoạt động', links: activity),
             _ProfileGroup(title: 'Tài khoản và cài đặt', links: settings),
@@ -511,8 +486,8 @@ class _ProfileGroup extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SizedBox(height: 25),
-        Text(title, style: AppType.itemTitle),
+        const SizedBox(height: 24),
+        Text(title, style: AppType.sectionTitle.copyWith(fontSize: 18)),
         const SizedBox(height: 10),
         AppPanel(
           child: Column(
@@ -520,12 +495,24 @@ class _ProfileGroup extends StatelessWidget {
               for (final (i, link) in available.indexed) ...[
                 if (i > 0)
                   const Padding(
-                    padding: EdgeInsets.only(left: 53, right: 15),
+                    padding: EdgeInsets.only(left: 62, right: 15),
                     child: AppDivider(height: 1),
                   ),
                 AppListRow(
                   dense: true,
-                  leading: Icon(link.$1),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 11,
+                  ),
+                  leading: Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      color: AppColors.header,
+                      borderRadius: BorderRadius.circular(11),
+                    ),
+                    child: Icon(link.$1, size: 19),
+                  ),
                   title: Text(link.$2),
                   onTap: link.$4,
                   subtitle: link.$3 == null

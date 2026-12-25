@@ -8,6 +8,7 @@ import 'package:latlong2/latlong.dart';
 import '../../models/listing.dart';
 import '../../state/listing_store.dart';
 import '../design_system.dart';
+import '../widgets/amenity_grid.dart';
 import '../widgets/room_type_picker.dart';
 import '../widgets/room_photo.dart';
 import 'location_picker_screen.dart';
@@ -329,38 +330,20 @@ class _PostListingScreenState extends State<PostListingScreen> {
           field('internet', 'Internet (đồng/phòng/tháng)', number: true),
           field('parking', 'Gửi xe (đồng/xe/tháng)', number: true),
           field('service', 'Dịch vụ (đồng/phòng/tháng)', number: true),
-          const Text(
-            'Tiện nghi',
-            style: TextStyle(fontWeight: FontWeight.bold),
-          ),
-          const CatalogRefreshAction(),
-          Wrap(
-            spacing: 8,
-            children:
-                {
-                      ...catalogEntries(
-                        context,
-                        'amenities',
-                        include: listing.amenities,
-                      ).map((e) => e.value),
-                      ...listing.amenities,
+          AmenityGrid(
+            selected: listing.amenities.toSet(),
+            showRefresh: true,
+            onChanged: busy
+                ? null
+                : (value, checked) => change(() {
+                    if (checked) {
+                      listing.amenities.add(value);
+                    } else {
+                      listing.amenities.remove(value);
                     }
-                    .map(
-                      (item) => AppChip(
-                        label: Text(catalogLabel(context, 'amenities', item)),
-                        selected: listing.amenities.contains(item),
-                        onSelected: busy
-                            ? null
-                            : (selected) => change(
-                                () => selected
-                                    ? listing.amenities.add(item)
-                                    : listing.amenities.remove(item),
-                              ),
-                      ),
-                    )
-                    .toList(),
+                  }),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 20),
           field('rules', 'Nội quy', lines: 2),
           if (listing.shared) field('slots', 'Số chỗ trống *', number: true),
           AppOutlineButton.icon(

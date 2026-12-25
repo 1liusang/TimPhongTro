@@ -31,6 +31,8 @@ Kiểm tra tương phản chữ và viền bằng `test/mobile_palette_test.dart
 - Màn chọn khu vực đặt tìm kiếm và hai cách lấy vị trí ở trên cùng. Bản đồ, địa chỉ và bán kính nằm trong một thẻ. Nút **Xác nhận khu vực** hiển thị số phòng theo mốc dự kiến và bộ lọc hiện tại. Khi đang nhập từ khóa, chọn một kết quả hoặc xóa từ khóa để trở về thẻ. Quay lại trước khi xác nhận giữ nguyên mốc cũ.
 - Bộ lọc hiển thị số tin dự kiến. Chỉ **Áp dụng** mới thay đổi danh sách. Bản đồ gộp các ghim gần nhau và cho chọn phòng nếu trùng tọa độ.
 - Năm mục chính gồm Trang chủ, Đã lưu, Đăng tin, Tin nhắn và Cá nhân. Khi màn hình hẹp hoặc chữ lớn, giữ biểu tượng và nhãn đọc màn hình. Vùng chạm của mỗi mục tối thiểu 48 × 48.
+- Thẻ Cá nhân đặt ảnh đại diện trên mép ảnh bìa, kèm nút Sửa hồ sơ khi có thể chỉnh sửa. Khi chưa có ảnh hoặc ảnh lỗi, hiển thị chữ cái đầu của họ và tên. Tên dài tự xuống dòng.
+- Màn đăng tin và bộ lọc dùng chung lưới tiện nghi. Các ô có cùng kích thước, cách nhau 10 điểm theo cả hai chiều. Lưới có tối đa ba cột và giảm số cột khi tăng cỡ chữ. Ô đã chọn có dấu tích và viền xanh.
 - Người đăng tạo tin qua bốn bước, lưu nháp và xem trước khi gửi. Tin liên kết đến nguồn ngoài chỉ hiển thị các thao tác được hỗ trợ. Tin trong ứng dụng cho phép nhắn tin, hẹn xem và gửi yêu cầu ở ghép khi phù hợp.
 
 ## Kiểm tra
