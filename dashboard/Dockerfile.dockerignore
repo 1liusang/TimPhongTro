@@ -2,6 +2,7 @@
 !dashboard/
 !dashboard/server.py
 !dashboard/index.html
+!dashboard/console.html
 !dashboard/dashboard.css
 !dashboard/*.js
 !assets/

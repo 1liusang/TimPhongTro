@@ -21,7 +21,7 @@ Lượt đầu tiên chạy ở phút kế tiếp khi chưa có lịch sử. Đ�
 
 ## Dùng dashboard
 
-Mở [Tổng quan](http://localhost:8080/#overview) để xem hàng chờ, biểu đồ, tình trạng dịch vụ và kết quả nhập tự động. Chọn **Đăng nhập** rồi dùng số điện thoại và mật khẩu của tài khoản quản trị trong ứng dụng. Với cơ sở dữ liệu mới, xem [cách tạo quản trị viên cục bộ](backend/README.md#quản-trị-duyệt-tin).
+Mở [dashboard](http://localhost:8080) và đăng nhập bằng số điện thoại, mật khẩu của tài khoản quản trị trong ứng dụng. Tất cả các mục, kể cả Tổng quan và Nhập dữ liệu, đều yêu cầu quyền quản trị. Nếu mở liên kết trực tiếp, bạn sẽ đến đúng mục đó sau khi đăng nhập. Phiên còn hiệu lực cho phép tải lại trang mà không cần nhập lại mật khẩu. Hãy **Đăng xuất** khi dùng xong trên máy tính chung. Với cơ sở dữ liệu mới, xem [cách tạo quản trị viên cục bộ](backend/README.md#quản-trị-duyệt-tin).
 
 | Mục | Thao tác |
 | --- | --- |

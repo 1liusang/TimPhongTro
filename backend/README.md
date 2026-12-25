@@ -21,7 +21,7 @@ Invoke-RestMethod http://127.0.0.1:8765/health
 ```
 
 Trạng thái `healthy` và `ok = True` cho biết API đã sẵn sàng.
-Mở [dashboard](http://localhost:8080) để xem tình trạng API, cron và kết quả từng đợt nhập. Đăng nhập bằng tài khoản quản trị để [quản lý toàn bộ hệ thống](../README.md#dùng-dashboard). Ứng dụng Flutter chạy trên điện thoại hoặc máy ảo.
+Mở [dashboard](http://localhost:8080), đăng nhập bằng tài khoản quản trị để xem tình trạng API, cron, lịch sử nhập và [quản lý toàn bộ hệ thống](../README.md#dùng-dashboard). Ứng dụng Flutter chạy trên điện thoại hoặc máy ảo.
 Cron lấy tin Chợ Tốt mỗi 5 giờ. Mỗi lượt chỉ xét tin đăng trong 5 giờ gần nhất. Lệnh `docker compose run --rm nhatot` xem trước tin Đà Lạt theo cùng khoảng thời gian, độc lập với lịch cron. Xem [cấu hình và cách nhập](NHATOT.md).
 Dùng `docker compose logs --tail 50 backend` để xem nhật ký và `docker compose stop` để dừng.
 Nếu cổng 8765 đang được máy chủ Python chạy trực tiếp sử dụng, hãy dừng máy chủ đó bằng Ctrl+C trước.
@@ -109,7 +109,9 @@ Không có API cho người đăng tự cấp quyền quản trị.
 
 ### API của dashboard
 
-Dashboard đọc số liệu tổng hợp qua volume chỉ đọc. Thao tác riêng tư đi qua máy chủ dashboard tại `/api/` rồi đến API. Phiên sử dụng cookie `HttpOnly`, `SameSite=Strict` và hết hạn sau 24 giờ. Đăng xuất thu hồi phiên trên backend. Các cổng Docker chỉ mở trên máy cục bộ vì môi trường phát triển có SMS mô phỏng.
+Trang gốc chỉ cung cấp biểu mẫu đăng nhập. Dashboard xác minh phiên và quyền quản trị với backend trước khi trả giao diện qua `/api/console` hoặc đọc dữ liệu từ volume chỉ đọc cho `/api/summary`. API quản trị trên backend cũng kiểm tra quyền cho từng yêu cầu. Khi chưa đăng nhập, `/health` vẫn trả trạng thái để Docker kiểm tra dịch vụ.
+
+Phiên sử dụng cookie `HttpOnly`, `SameSite=Strict` và hết hạn sau 24 giờ. Đăng xuất thu hồi phiên trên backend và đưa các tab quản trị cùng địa chỉ về trang đăng nhập. Các cổng Docker chỉ mở trên máy cục bộ vì môi trường phát triển có SMS mô phỏng.
 
 - `GET /admin/inventory` hỗ trợ `q`, `status`, `source`, `ownerId`, `sort`, `offset`, `limit` và `lean=1` để bỏ ảnh khi xuất CSV. Bản nháp và ghi chú riêng của người đăng được giữ kín. `GET /admin/inventory/detail?ownerId=...&listingId=...` trả chi tiết và lịch sử duyệt.
 - `POST /admin/inventory` dùng định dạng của `POST /listings`, tạo tin chờ duyệt thuộc tài khoản đang đăng nhập. `POST /admin/inventory/state` nhận `ownerId`, `listingId`, `revision`, `action` và `reason`. Chọn `approve`, `requestChanges`, `hide`, `show` hoặc `close`. Chủ tin bị quản trị viên ẩn phải gửi duyệt lại để công khai.

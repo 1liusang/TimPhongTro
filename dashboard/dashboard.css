@@ -163,11 +163,9 @@ tbody tr:hover{background:#fbfcf9}
 footer{padding:26px 0 32px}
 #toast{position:fixed;z-index:10;bottom:22px;left:50%;transform:translateX(-50%);border-radius:14px;padding:15px 22px;background:var(--ink);color:white;font-size:14px;max-width:calc(100vw - 32px);width:max-content;box-shadow:0 10px 26px #1d2c2626}
 #toast.negative{background:#922c24}
-.blank,.gated{text-align:center;display:grid;place-items:center;gap:12px;padding:48px 10px}
-.blank svg,.gated svg{color:#718575}
-.blank p,.gated p{max-width:450px}
-.gated{padding:64px 18px}
-.gated .primary{margin-top:10px}
+.blank{text-align:center;display:grid;place-items:center;gap:12px;padding:48px 10px}
+.blank svg{color:#718575}
+.blank p{max-width:450px}
 .skeleton{height:230px;background:#fff;border-radius:var(--rad);border:1px solid var(--line)}
 dialog{width:min(calc(100vw - 32px),505px);max-width:none;max-height:calc(100dvh - 38px);border:none;padding:0;border-radius:20px;color:var(--ink);box-shadow:0 20px 68px #08161030;overscroll-behavior:contain}
 dialog.wide{width:min(calc(100vw - 32px),740px)}
@@ -334,4 +332,18 @@ input[type=checkbox]{width:18px;min-height:18px;height:18px;accent-color:var(--g
   .pager button svg{display:none}
   .checkrow{flex-wrap:wrap}
 }
+.signin{display:grid;place-items:center;min-height:100dvh;padding:18px}
+.signin .signin-panel{margin:0 auto;background:white;padding:clamp(24px,5vw,40px);width:min(100%,444px);min-width:0;border:1px solid var(--line);border-radius:22px;box-shadow:0 14px 42px #162b1c09}
+.signin-brand{display:flex;align-items:center;gap:9px;font-size:21px;letter-spacing:-.55px;font-weight:700;margin-bottom:30px}
+.signin h1{font-size:clamp(22px,5vw,27px)}
+#loginHint{font-size:14px;margin-top:9px}
+#loginForm{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:26px}
+#loginForm label{font-weight:600;font-size:14px}
+#loginForm label[for=password]{margin-top:11px}
+#loginForm input{min-height:48px;font-size:16px}
+#loginForm .primary{margin-top:16px;min-height:48px;font-size:15px}
+.password-control{position:relative}
+#password{padding-right:72px}
+#reveal{position:absolute;right:4px;top:50%;transform:translateY(-50%);background:transparent;border:0;color:var(--good)}
+#loginError{margin-top:10px}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important}}

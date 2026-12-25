@@ -47,21 +47,21 @@ function manualTable(){
 export async function importsPage(epoch,reload) {
   refresh=reload;
   const s=state.summary;
-  const data=state.user?await request('admin/imports'):null;
+  const data=await request('admin/imports');
   if(!current(epoch))return;
-  settings=data?.config||s.cron;
-  jobs=data?.jobs||[];
+  settings=data.config;
+  jobs=data.jobs;
   const enabled=settings.enabled!==false;
   title('Nhập dữ liệu','Nguồn Chợ Tốt · Chỉ nhận tin trong 5 giờ gần nhất');
   const config=fields([['Khu vực',areas[settings.area]||'Chưa xác định'],['Giới hạn',settings.limit?settings.limit+' tin mỗi lượt':'Chưa xác định'],
       ['Sau khi nhập',settings.publish?'Tự duyệt':'Chờ duyệt'],['Lượt tiếp theo',!enabled?'Tạm dừng':s.next?when(s.next):'Khi cron khởi động']]);
-  const access=state.user?button('Cấu hình','config','secondary','edit'):button('Đăng nhập để quản lý','login','secondary','lock');
+  const access=button('Cấu hình','config','secondary','edit');
   const health='<div class="inline-note">'+icon(s.collisions?'alert':'check',17)+
     'Đã nhập '+number(s.totals.imported)+' tin · '+number(s.collisions)+' khóa nhận diện bị trùng</div>';
   show(block('Lịch tự động',config+'<div class="schedule-notes"><div class="inline-note">'+icon('clock',17)+
       'Mỗi 5 giờ. Nhập thủ công không đổi lịch tự động.</div>'+health+'</div>','<div class="tools">'+
       badge(!enabled?'paused':s.cron.alive?'active':'failed',!enabled?'Tạm dừng':s.cron.alive?'Đang chạy':'Chưa phản hồi')+access+'</div>','schedule')+
-    (state.user?manualTable():'')+historyTable(s.runs));
+    manualTable()+historyTable(s.runs));
   $('[name="status"]').onchange=e=>{state.filters.status=e.target.value;state.page=0;reload()};
   if (jobs.some(active)) {
     recheck=setTimeout(()=>{if(current(epoch)&&!$('#dialog').open)reload(true)},3000);

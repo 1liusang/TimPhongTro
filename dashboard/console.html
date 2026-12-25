@@ -1,0 +1,26 @@
+<a href="#content" class="skip">Đến nội dung</a>
+  <aside id="rail">
+    <a id="brand" href="#overview" aria-label="Trọ Tốt, trang tổng quan">
+      <svg width="37" height="37" viewBox="0 0 34 34" aria-hidden="true">
+        <path fill="#d14630" d="M3 14Q3 12 5 11L15 3Q17 1 19 3L29 11Q31 12 31 14V27Q31 31 27 31H7Q3 31 3 27Z"/>
+        <path d="m11 19 4 4 8-9" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>Trọ Tốt
+    </a>
+    <button type="button" id="dismissNav" class="icon-btn" aria-label="Đóng menu"></button>
+    <nav id="menu" aria-label="Điều hướng chính"></nav>
+    <div id="system"><div class="service" id="apiState">Máy chủ</div><div class="service" id="cronState">Cron</div></div>
+  </aside>
+  <button type="button" id="veil" hidden tabindex="-1" aria-label="Đóng điều hướng"></button>
+  <main>
+    <header>
+      <button type="button" id="menuBtn" class="icon-btn" aria-expanded="false" aria-controls="rail" aria-label="Mở menu"></button>
+      <div class="heading"><h1 id="heading">Tổng quan</h1><span id="stamp"></span></div>
+      <button type="button" id="refresh" class="icon-btn" title="Làm mới dữ liệu" aria-label="Làm mới dữ liệu"></button>
+      <div id="session"></div>
+    </header>
+    <div id="warning" class="notice warn" role="alert" hidden></div>
+    <div id="content" tabindex="-1" aria-busy="true"><p class="loading">Đang tải dữ liệu…</p></div>
+    <footer><span>Trọ Tốt</span><span>Giờ Việt Nam (UTC+7)</span></footer>
+  </main>
+  <dialog id="dialog" aria-labelledby="dialogTitle"></dialog>
+  <div id="toast" role="status" hidden></div>

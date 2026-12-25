@@ -21,6 +21,7 @@ FILES = {
     '/': ('index.html', 'text/html; charset=utf-8'),
     '/dashboard.css': ('dashboard.css', 'text/css; charset=utf-8'),
     '/dashboard.js': ('dashboard.js', 'text/javascript; charset=utf-8'),
+    '/login.js': ('login.js', 'text/javascript; charset=utf-8'),
     '/ui.js': ('ui.js', 'text/javascript; charset=utf-8'),
     '/manage.js': ('manage.js', 'text/javascript; charset=utf-8'),
     '/imports.js': ('imports.js', 'text/javascript; charset=utf-8'),
@@ -111,7 +112,7 @@ def snapshot(path=DB):
 
 # Only documented administrative operations are available through this origin.
 ROUTES = {
-    'GET': r'(?:auth/me|admin/(?:inventory(?:/detail)?|activity|statistics|imports|accounts(?:/[a-zA-Z0-9_-]+)?|catalog|environment-reports|chat-reports(?:/[a-zA-Z0-9_-]+)?)|environment-reports/[a-zA-Z0-9_-]+/evidence/[0-4])',
+    'GET': r'(?:auth/me|console|summary|admin/(?:inventory(?:/detail)?|activity|statistics|imports|accounts(?:/[a-zA-Z0-9_-]+)?|catalog|environment-reports|chat-reports(?:/[a-zA-Z0-9_-]+)?)|environment-reports/[a-zA-Z0-9_-]+/evidence/[0-4])',
     'POST': r'(?:auth/(?:login|logout)|admin/(?:inventory(?:/(?:state|batch))?|review|accounts/[a-zA-Z0-9_-]+|catalog|environment-review|chat-reports/[a-zA-Z0-9_-]+|imports/(?:run|cancel)))',
     'PUT': r'admin/(?:catalog/[a-zA-Z0-9_-]+|imports/config)',
 }
@@ -137,10 +138,24 @@ def user_info(data):
 
 
 class Dashboard(BaseHTTPRequestHandler):
+    def summary(self):
+        try:
+            result = snapshot()
+        except (sqlite3.Error, ValueError, OSError):
+            return self.send({'error': 'Không đọc được dữ liệu.'}, status=503)
+        return self.send(result)
+
     def proxy(self):
         route = urlsplit(self.path).path.removeprefix('/api/')
-        if not re.fullmatch(ROUTES[self.command], route):
+        if not self.path.startswith('/api/') or not re.fullmatch(ROUTES[self.command], route):
             return self.send({'error': 'Không tìm thấy thao tác.'}, status=404)
+        try:
+            cookies = SimpleCookie(self.headers.get('Cookie', ''))
+            token = cookies['trotot_admin'].value if 'trotot_admin' in cookies else ''
+        except CookieError:
+            token = ''
+        if not token and route not in ('auth/login', 'auth/me'):
+            return self.send({'error': 'Hãy đăng nhập quản trị.'}, status=401)
         if self.headers.get('X-TroTot') != 'dashboard':
             return self.send({'error': 'Yêu cầu không hợp lệ.'}, status=403)
         if self.headers.get('Sec-Fetch-Site') not in (None, 'same-origin'):
@@ -154,8 +169,6 @@ class Dashboard(BaseHTTPRequestHandler):
                 return self.send({'error': 'Dữ liệu quá lớn.'}, status=413)
             body = self.rfile.read(int(size))
         try:
-            cookies = SimpleCookie(self.headers.get('Cookie', ''))
-            token = cookies['trotot_admin'].value if 'trotot_admin' in cookies else ''
             if route == 'auth/login':
                 status, mime, raw = relay('POST', route, body)
                 if status != 200:
@@ -169,17 +182,26 @@ class Dashboard(BaseHTTPRequestHandler):
                 return self.send({'user':user_info(data)}, cookie=data['token'])
             if not token and route == 'auth/me':
                 return self.send({'user': None})
-            if not token:
-                return self.send({'error': 'Hãy đăng nhập quản trị.'}, status=401)
             if route == 'auth/logout':
                 relay('POST', route, b'{}', token)
                 return self.send({'ok': True}, cookie='')
-            status, mime, raw = relay(self.command, self.path[len('/api/'):], body, token)
-            if route == 'auth/me' and status == 200:
+            # The backend checks the role on every /admin/ request. For local
+            # data and shared app endpoints, check the live session here first.
+            if not route.startswith('admin/'):
+                status, mime, raw = relay('GET', 'auth/me', token=token)
+                if status != 200:
+                    return self.send(raw, mime, status, cookie='' if status in (401, 403) else None)
                 data = json.loads(raw)
-                if data['user']['role'] != 'admin':
+                if data.get('user', {}).get('role') != 'admin':
                     return self.send({'error':'Cần quyền quản trị.'}, status=403, cookie='')
-                return self.send({'user':user_info(data)})
+                if route == 'auth/me':
+                    return self.send({'user':user_info(data)})
+                if route == 'summary':
+                    return self.summary()
+                if route == 'console':
+                    return self.send({'html': (BASE / 'console.html').read_text(encoding='utf8'),
+                                      'user': user_info(data)})
+            status, mime, raw = relay(self.command, self.path[len('/api/'):], body, token)
             return self.send(raw, mime, status, cookie='' if status == 401 else None)
         except (OSError, HTTPException, ValueError, CookieError):
             return self.send({'error':'Không kết nối được với API. Hãy thử lại.'}, status=502,
@@ -207,12 +229,6 @@ class Dashboard(BaseHTTPRequestHandler):
         route = urlsplit(self.path).path
         if route == '/health':
             return self.send({'ok': True})
-        if route == '/api/summary':
-            try:
-                result = snapshot()
-            except (sqlite3.Error, ValueError, OSError):
-                return self.send({'error': 'Không đọc được dữ liệu.'}, status=503)
-            return self.send(result)
         if route.startswith('/api/'):
             return self.proxy()
         if route not in FILES:

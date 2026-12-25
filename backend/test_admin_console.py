@@ -267,10 +267,7 @@ class AdminConsoleTests(unittest.TestCase):
         threading.Thread(target=server.serve_forever, kwargs={'poll_interval': 0.02}, daemon=True).start()
         return server.server_port
 
-    def test_dashboard_origin_signin_and_signout(self):
-        password = secrets.token_hex(12)
-        with self.api.connect() as db:
-            db.execute('UPDATE users SET password=?', (self.api.password(password, ''),))
+    def dashboard_client(self):
         backend = self.start_http(Handler)
         self.enterContext(patch.object(dashboard, 'BACKEND', f'http://127.0.0.1:{backend}'))
         port = self.start_http(dashboard.Dashboard)
@@ -284,6 +281,41 @@ class AdminConsoleTests(unittest.TestCase):
                                       'Sec-Fetch-Site': site, 'Cookie': cookie})
                 response = conn.getresponse()
                 return response.status, json.loads(response.read()), response.getheader('Set-Cookie')
+        return request
+
+    def test_dashboard_no_guest_console_or_summary(self):
+        request = self.dashboard_client()
+        with patch.object(dashboard, 'snapshot') as snapshot:
+            for path in ('console', 'summary', 'summary?days=7', 'admin/imports'):
+                self.assertEqual(request(path)[0], 401)
+            snapshot.assert_not_called()
+        self.assertEqual(request('auth/me')[1], {'user': None})
+        self.assertEqual(request('health')[0], 404)
+
+    def test_dashboard_live_role_required_before_access_to_local_data(self):
+        request = self.dashboard_client()
+        with patch.object(dashboard, 'snapshot', return_value={'totals': {}}) as snapshot:
+            for path in ('console','summary'):
+                self.assertEqual(request(path, cookie='trotot_admin=' + self.tokens['member'])[0], 403)
+            snapshot.assert_not_called()
+            session = 'trotot_admin=' + self.tokens['admin']
+            self.assertEqual(request('summary', cookie=session)[0], 200)
+            self.assertIn('id="rail"', request('console', cookie=session)[1]['html'])
+            snapshot.assert_called_once_with()
+            with self.api.connect() as db:
+                db.execute("UPDATE users SET role='user' WHERE id='admin'")
+            for path in ('summary', 'console', 'auth/me'):
+                status, result, reset = request(path, cookie=session)
+                self.assertEqual(status, 403)
+                self.assertEqual(set(result), {'error'})
+                self.assertIn('Max-Age=0', reset)
+            snapshot.assert_called_once_with()
+
+    def test_dashboard_origin_signin_and_signout(self):
+        password = secrets.token_hex(12)
+        with self.api.connect() as db:
+            db.execute('UPDATE users SET password=?', (self.api.password(password, ''),))
+        request = self.dashboard_client()
 
         self.assertEqual(request('auth/me')[1], {'user': None})
         self.assertEqual(request('admin/inventory')[0], 401)
@@ -301,3 +333,5 @@ class AdminConsoleTests(unittest.TestCase):
         self.assertEqual(request('profile', cookie=cookie)[0], 404)
         self.assertIn('Max-Age=0', request('auth/logout', {'logout': True}, cookie)[2])
         self.assertEqual(request('admin/inventory', cookie=cookie)[0], 401)
+        self.assertEqual(request('console', cookie=cookie)[0], 401)
+        self.assertEqual(request('summary', cookie=cookie)[0], 401)

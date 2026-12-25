@@ -71,8 +71,12 @@ export async function request(path, body, method=body===undefined?'GET':'POST', 
     if (result.ok && binary) return await result.blob();
     const json=await result.json();
     if (!result.ok) {
-      if (result.status===401 && state.user) window.dispatchEvent(new Event('expired'));
-      throw new Error(json.error || 'Thao tác không thành công.');
+      if (state.user && (result.status===401 || (result.status===403 && ['summary','auth/me'].includes(path)))) {
+        window.dispatchEvent(new Event('expired'));
+      }
+      const error=new Error(json.error || 'Thao tác không thành công.');
+      error.status=result.status;
+      throw error;
     }
     return json;
   } catch (err) {

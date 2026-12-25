@@ -1,4 +1,4 @@
-import { $, $$, state, esc, number, when, request, title, show, current, button, icon, badge, label, block, blank, modal, dismiss, modalError, bindForm, buttons, toast } from './ui.js';
+import { $, $$, state, esc, number, when, request, title, show, current, icon, badge, block, blank, dismiss, modalError } from './ui.js';
 import {manage,manageAction} from './manage.js';
 import {importsPage,importAction,stopPolling} from './imports.js';
 
@@ -10,6 +10,7 @@ const sections = [
 let chartDays=7;
 const place=val=>val==='Tp Hồ Chí Minh'?'TP. Hồ Chí Minh':val;
 function navigate(id,f={}){
+  if(!state.user)return;
   if(location.hash!=='#'+id)history.pushState(null,'','#'+id);
   state.route=id;state.filters=f;state.page=0;
   dismiss();navVisible(false);window.scrollTo(0,0);
@@ -34,10 +35,9 @@ function header(){
     (key==='imports'?'<span class="nav-section">Vận hành</span>':'')+
     '<a href="#'+key+'" '+(state.route===key?'aria-current="page"':'')+'>'+icon(ico,19)+
     '<span>'+name+'</span>'+(counts[key]?'<b>'+number(counts[key])+'</b>':'')+'</a>').join('');
-  $('#session').innerHTML=state.user?
+  $('#session').innerHTML=
     '<div class="account"><span class="avatar">'+esc(state.user.name.slice(0,1).toUpperCase())+'</span><span class="username">'+
-    esc(state.user.name)+'</span><button class="icon-btn" data-act="logout" aria-label="Đăng xuất" title="Đăng xuất">'+icon('logout',18)+'</button></div>':
-    button('Đăng nhập','login','primary','lock');
+    esc(state.user.name)+'</span><button class="icon-btn" data-act="logout" aria-label="Đăng xuất" title="Đăng xuất">'+icon('logout',18)+'</button></div>';
   if(!s)return;
   for(const [id,text,ok] of [['apiState','API',s.online],['cronState','Cron',s.cron.alive]]){
     const paused=id==='cronState'&&s.cron.enabled===false;
@@ -45,27 +45,35 @@ function header(){
     $('#'+id).className='service '+(!ok?'down':paused?'paused':'online');
   }
 }
-function login(){
-  modal('Đăng nhập quản trị','<form><p class="muted">Dùng tài khoản quản trị viên của Trọ Tốt.</p>'+
-    '<label>Số điện thoại<input type="tel" name="phone" autocomplete="username" inputmode="numeric" required autofocus pattern="0[0-9]{9}" maxlength="10" placeholder="10 chữ số"></label>'+
-    '<label>Mật khẩu<input type="password" name="password" required autocomplete="current-password" minlength="8" maxlength="128"></label>'+
-    '<label class="check"><input type="checkbox" id="reveal"> Hiện mật khẩu</label>'+buttons('Đăng nhập')+'</form>');
-  $('#reveal').onchange=e=>$('[name="password"]').type=e.target.checked?'text':'password';
-  bindForm(async f=>{
-    const {user}=await request('auth/login',{phone:f.phone.trim(),password:f.password});
-    state.user=user;dismiss();await refresh();toast('Đã đăng nhập quản trị.');
-  });
+const sessions=typeof BroadcastChannel==='function'?new BroadcastChannel('trotot-sessions'):null;
+function clearConsole(){
+  if(!state.user)return;
+  state.user=null;
+  state.summary=null;
+  state.epoch++;
+  stopPolling();
+  dismiss();
+  document.body.hidden=true;
 }
 async function signout(){
-  try{await request('auth/logout',{})}
-  catch(err){ toast(err.message,true) }
-  finally{state.user=null;await navigate('overview')}
+  clearConsole();
+  try {await request('auth/logout',{})}
+  finally {
+    sessions?.postMessage('signed-out');
+    location.reload();
+  }
 }
-function loginGate(){
-  const page=sections.find(([k])=>k===state.route);
-  title(page[1],'Quản trị Trọ Tốt');
-  show('<section class="panel gated">'+icon('lock',30)+'<h2>Đăng nhập để tiếp tục</h2>'+
-    '<p>Chỉ quản trị viên mới có thể truy cập mục này.</p>'+button('Đăng nhập quản trị','login','primary')+'</section>');
+function expired(){
+  if(!state.user)return;
+  clearConsole();
+  location.reload();
+}
+async function checkSession(){
+  if(!state.user)return;
+  try{
+    const {user}=await request('auth/me');
+    if(user?.role!=='admin'||user.id!==state.user?.id)expired();
+  }catch{expired()}
 }
 function chart(container,days,caption) {
   const max=Math.max(1,...days.map(d=>d.value));
@@ -142,6 +150,7 @@ function overview(){
   });
 }
 async function refresh(quiet=false) {
+  if(!state.user)return;
   const epoch=++state.epoch;
   const route=state.route;
   stopPolling();
@@ -159,7 +168,6 @@ async function refresh(quiet=false) {
     header();
     if(route==='overview')overview();
     else if(route==='imports')await importsPage(epoch,refresh);
-    else if(!state.user)loginGate();
     else await manage(route,epoch,refresh,chart);
     if(!current(epoch))return;
     const form=$('#filters');
@@ -195,7 +203,6 @@ document.addEventListener('click',async e=>{
   if(!act)return;
   try{
     switch(act){
-      case 'login':return login();
       case 'logout':return await signout();
       case 'dismiss':return closeDialog();
       case 'retry':return refresh();
@@ -204,30 +211,32 @@ document.addEventListener('click',async e=>{
       case 'reset':return navigate(state.route,state.route==='catalog'?{kind:state.filters.kind||'roomTypes'}:{});
     }
     if(state.route==='imports')await importAction(act,el);
-    else if(state.user)await manageAction(act,el);
+    else await manageAction(act,el);
   }catch(err){modalError(err)}
 });
-$('#dialog').oncancel=e=>{e.preventDefault();closeDialog()};
-$('#menuBtn').innerHTML=icon('menu');
-$('#dismissNav').innerHTML=icon('close');
-$('#menuBtn').onclick=()=>navVisible(true);
-$('#dismissNav').onclick=$('#veil').onclick=()=>navVisible(false);
-$('#refresh').innerHTML=icon('refresh');
-$('#refresh').onclick=()=>refresh();
-window.addEventListener('resize',()=>navVisible(false));
-document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'&&document.body.classList.contains('drawer'))navVisible(false);
-});
-window.addEventListener('hashchange',readRoute);
-window.addEventListener('expired',()=>{
-  state.user=null; dismiss();header();navigate('overview');toast('Phiên đăng nhập đã hết hạn.',true);
-});
-async function boot(){
+export function start(){
+  $('#dialog').oncancel=e=>{e.preventDefault();closeDialog()};
+  $('#menuBtn').innerHTML=icon('menu');
+  $('#dismissNav').innerHTML=icon('close');
+  $('#menuBtn').onclick=()=>navVisible(true);
+  $('#dismissNav').onclick=$('#veil').onclick=()=>navVisible(false);
+  $('#refresh').innerHTML=icon('refresh');
+  $('#refresh').onclick=()=>refresh();
+  window.addEventListener('resize',()=>navVisible(false));
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&document.body.classList.contains('drawer'))navVisible(false);
+  });
+  window.addEventListener('hashchange',readRoute);
+  window.addEventListener('expired',expired);
+  sessions?.addEventListener('message',e=>{if(e.data==='signed-out')expired()});
+  window.addEventListener('pagehide',()=>{document.body.hidden=true});
+  window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkSession()});
+  setInterval(()=>{
+    if(document.hidden||!state.user)return;
+    if(!$('#dialog').open&&!$('#refresh').disabled&&['imports','overview'].includes(state.route))refresh(true);
+    else checkSession();
+  },30000);
   navVisible(false);header();
-  try{ state.user=(await request('auth/me')).user }catch{state.user=null}
   readRoute();
 }
-setInterval(()=>{
-  if(!document.hidden&&!$('#dialog').open&&!$('#refresh').disabled&&['imports','overview'].includes(state.route))refresh(true);
-},30000);
-boot();
