@@ -21,6 +21,7 @@ Invoke-RestMethod http://127.0.0.1:8765/health
 ```
 
 Trạng thái `healthy` và `ok = True` cho biết API đã sẵn sàng.
+Dùng `docker compose run --rm nhatot` để xem trước các tin Đà Lạt. Service này thuộc profile `tools` và chỉ chạy khi gọi riêng. Nó dùng chung image và SQLite với backend. Xem [các lệnh nhập và duyệt](NHATOT.md).
 Dùng `docker compose logs --tail 50 backend` để xem nhật ký và `docker compose stop` để dừng.
 Nếu cổng 8765 đang được máy chủ Python chạy trực tiếp sử dụng, hãy dừng máy chủ đó bằng Ctrl+C trước.
 

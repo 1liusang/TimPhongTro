@@ -1,5 +1,16 @@
 # Trọ Tốt
 
+## Chạy bằng Docker Compose
+
+Chạy từ thư mục chứa `compose.yaml`. Lệnh đầu khởi động API trên [127.0.0.1:8765](http://127.0.0.1:8765/health). Lệnh thứ hai xem trước phòng Đà Lạt, không tạo tin.
+
+```sh
+docker compose up -d --build --wait
+docker compose run --rm nhatot
+```
+
+Để nhập tin Đà Lạt vào hàng chờ duyệt, chạy `docker compose run --rm nhatot --dalat --limit 20`. Thêm `--publish` để duyệt ngay các tin mới. Dừng API bằng `docker compose stop`. Dữ liệu vẫn nằm trong volume `trotot_data`.
+
 ## Nhập phòng từ Nhà Tốt
 
 Nhấp đúp **[Nhap-phong-Nha-Tot.cmd](Nhap-phong-Nha-Tot.cmd)** trên Windows. Chọn Đà Lạt hoặc toàn quốc, sau đó chọn xem trước, gửi duyệt hoặc duyệt ngay tin mới. Công cụ chạy với máy chủ Docker của dự án. Kéo xuống trong trang chủ để tải lại. Nếu tìm ngoài Đà Lạt, hãy đổi mốc hoặc bỏ giới hạn khoảng cách trong bộ lọc.

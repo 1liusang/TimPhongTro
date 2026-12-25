@@ -17,11 +17,32 @@ Chọn một lệnh phù hợp. Các lệnh sau dùng SQLite của Docker.
 .\Nhap-phong-Nha-Tot.cmd --limit 20 --dry-run
 ```
 
-Khi container đã chạy, có thể gọi thẳng công cụ.
+### Dùng Docker Compose trên Windows, macOS và Linux
+
+Từ thư mục gốc, dựng image và khởi động API. Công cụ `nhatot` đợi API sẵn sàng trước khi truy cập cùng tệp `/data/trotot.sqlite3` trong volume của dự án. Không cần cài Python trên máy.
 
 ```powershell
-docker compose exec -T backend python import_nhatot.py --dalat --publish
+docker compose up -d --build --wait
+docker compose run --rm nhatot
 ```
+
+Lệnh thứ hai mặc định là `--dalat --dry-run`. Khi bạn truyền tham số, Docker Compose thay **toàn bộ** các tham số mặc định. Chọn lệnh phù hợp bên dưới.
+
+| Việc cần làm | Lệnh |
+| --- | --- |
+| Xem trước toàn quốc | `docker compose run --rm nhatot --dry-run` |
+| Đưa tối đa 20 tin Đà Lạt vào hàng chờ duyệt | `docker compose run --rm nhatot --dalat --limit 20` |
+| Đưa tối đa 20 tin toàn quốc vào hàng chờ duyệt | `docker compose run --rm nhatot --limit 20` |
+| Nhập và duyệt ngay tin Đà Lạt mới | `docker compose run --rm nhatot --dalat --publish` |
+| Nhập và duyệt ngay tin toàn quốc mới | `docker compose run --rm nhatot --publish` |
+
+Để xem trước tệp đã lưu trên máy, đặt tệp `rooms.json` ở thư mục hiện tại rồi gắn riêng tệp ở chế độ chỉ đọc. Ví dụ sau dùng PowerShell.
+
+```powershell
+docker compose run --rm -v "${PWD}/rooms.json:/input.json:ro" nhatot --input /input.json --dry-run
+```
+
+Service `nhatot` thuộc profile `tools`. `docker compose up` mặc định chỉ chạy backend. Khi gọi đích danh `nhatot`, Compose tự kích hoạt service này. Cờ `--rm` dọn container công cụ sau mỗi lần chạy và giữ nguyên dữ liệu. Dùng `docker compose stop` để dừng máy chủ. Tránh `docker compose down -v` vì lệnh đó xóa cả volume.
 
 Nếu chạy Python trực tiếp trên Windows, dùng `python backend/import_nhatot.py --dalat`. Chế độ này ghi vào `backend/trotot.sqlite3`, khác với volume Docker. Dùng `--db` để chọn tệp hoặc `--api` để gửi qua HTTP.
 

@@ -1,14 +1,19 @@
 name: trotot
 
+x-runtime: &runtime
+  image: ${COMPOSE_PROJECT_NAME:-trotot}-backend:local
+  pull_policy: never
+  init: true
+  volumes:
+    - data:/data
+
 services:
   backend:
+    <<: *runtime
     build: ./backend
-    init: true
     restart: unless-stopped
     ports:
       - "127.0.0.1:8765:8765"
-    volumes:
-      - data:/data
     healthcheck:
       test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8765/health', timeout=3).close()"]
       interval: 15s
@@ -16,6 +21,16 @@ services:
       retries: 3
       start_period: 10s
       start_interval: 1s
+
+  nhatot:
+    <<: *runtime
+    profiles: ["tools"]
+    depends_on:
+      backend:
+        condition: service_healthy
+    entrypoint: ["python", "import_nhatot.py"]
+    command: ["--dalat", "--dry-run"]
+    restart: "no"
 
 volumes:
   data:

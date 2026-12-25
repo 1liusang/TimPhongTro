@@ -16,7 +16,7 @@ echo 0. Thoat
 choice /C 1234560 /N /M "Chon thao tac [1-6, 0]: "
 if errorlevel 7 exit /b 0
 if errorlevel 6 (set "OPTS=--publish"& goto :run)
-if errorlevel 5 (set "OPTS="& goto :run)
+if errorlevel 5 (set "OPTS=--limit 20"& goto :run)
 if errorlevel 4 (set "OPTS=--dry-run"& goto :run)
 if errorlevel 3 (set "OPTS=--dalat --publish"& goto :run)
 if errorlevel 2 (set "OPTS=--dalat"& goto :run)
@@ -24,7 +24,7 @@ if errorlevel 1 (set "OPTS=--dalat --dry-run"& goto :run)
 exit /b 1
 :run
 call Chay-may-chu.cmd || exit /b 1
-docker compose exec -T backend python import_nhatot.py %OPTS%
+docker compose run --rm -T nhatot %OPTS%
 set "RESULT=%ERRORLEVEL%"
 echo.
 echo Keo xuong de tai lai trang chu trong app. Co the doi ban kinh tim phong.
@@ -32,5 +32,5 @@ pause
 exit /b %RESULT%
 :args
 call Chay-may-chu.cmd || exit /b 1
-docker compose exec -T backend python import_nhatot.py %*
+docker compose run --rm -T nhatot %*
 exit /b %ERRORLEVEL%
